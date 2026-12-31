@@ -43,6 +43,11 @@ class Project extends React.Component {
   };
   handleLinkClick() {}
   render() {
+    const projectFileName = `${this.props.name
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "_")
+      .replace(/^_|_$/g, "")}.PRJ`;
+
     return (
       <div
         ref={this.cardRef}
@@ -59,12 +64,19 @@ class Project extends React.Component {
           </div>
         )}
         <Link to={`/projects/${this.props.id}`} onClick={this.handleLinkClick}>
-          {" "}
           <img
             className="project-image"
-            alt="project.name"
+            alt={`${this.props.name} preview`}
             src={this.props.img}
-          />{" "}
+          />
+          <div className="project-file-bar">
+            <span className="project-file-name" title={projectFileName}>
+              {projectFileName}
+            </span>
+            <span className="project-file-tag" aria-hidden="true">
+              [ FILE ]
+            </span>
+          </div>
         </Link>
         <div className="project-text">
           <div className="project-title">{this.props.name}</div>

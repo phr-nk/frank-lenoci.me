@@ -40,19 +40,29 @@ class Root extends React.Component {
   componentDidMount() {
     this.setState({ loaded: true });
     this.fetchData();
-    document.addEventListener("scroll", (e) => {
-      window.scrollY > window.outerHeight - vh(25)
-        ? this.setState({ returnText: "  +  " })
-        : this.setState({ returnText: "  " });
-    });
+    document.addEventListener("scroll", this.handleScroll);
     const loadState = localStorage.getItem("loadState") === "true";
     this.setState({ firstLoad: loadState });
     const handler = (e) => this.setState({ matches: e.matches });
     window.matchMedia("(min-width: 480px)").addEventListener("change", handler);
   }
 
+  componentWillUnmount() {
+    document.removeEventListener("scroll", this.handleScroll);
+  }
+
+  handleScroll = () => {
+    const isSticky = window.scrollY > window.innerHeight * 0.5;
+    const returnText =
+      window.scrollY > window.outerHeight - vh(25) ? "  +  " : "  ";
+
+    if (isSticky !== this.state.isSticky || returnText !== this.state.returnText) {
+      this.setState({ isSticky, returnText });
+    }
+  };
+
   scrollTop = () => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
   fetchData = () => {
     fetchCerts().then((data) => {
@@ -131,7 +141,21 @@ class Root extends React.Component {
     } else {
       return (
         <div id="rootmain">
+          <div className="hero-stage">
           <nav className="hero-terminal-nav" aria-label="Main navigation">
+            <button
+              type="button"
+              onClick={() =>
+                scrollToComponent(this.aboutRef, {
+                  offset: 0,
+                  align: "top",
+                  duration: 1500,
+                })
+              }
+              className="aboutStyle"
+            >
+              About Me
+            </button>
             <button
               type="button"
               onClick={() =>
@@ -148,19 +172,6 @@ class Root extends React.Component {
             <button
               type="button"
               onClick={() =>
-                scrollToComponent(this.contactRef, {
-                  offset: 0,
-                  align: "top",
-                  duration: 1500,
-                })
-              }
-              className="contactStyle"
-            >
-              Contact
-            </button>
-            <button
-              type="button"
-              onClick={() =>
                 scrollToComponent(this.certRef, {
                   offset: 0,
                   align: "top",
@@ -170,6 +181,19 @@ class Root extends React.Component {
               className="resume"
             >
               Certifications
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                scrollToComponent(this.contactRef, {
+                  offset: 0,
+                  align: "top",
+                  duration: 1500,
+                })
+              }
+              className="contactStyle"
+            >
+              Contact
             </button>
           </nav>
           <section className="threescene">
@@ -192,14 +216,26 @@ class Root extends React.Component {
           ) : (
             <div></div>
           )}
-          <h1 onClick={this.scrollTop} id="title">
-            Hi, I'm Frank Lenoci {this.state.returnText}
-          </h1>
-          <div>
-            <CurrentSong></CurrentSong>
+          <div className="hero-bottom-row">
+            <h1
+              onClick={this.scrollTop}
+              id="title"
+              className={`hero-title${this.state.isSticky ? " hero-title-sticky" : ""}`}
+            >
+              Hi, I'm Frank Lenoci {this.state.returnText}
+            </h1>
+          </div>
+          <CurrentSong />
           </div>
           <Fade bottom>
-            <About></About>
+            <div
+              ref={(section) => {
+                this.aboutRef = section;
+              }}
+              id="aboutsection"
+            >
+              <About />
+            </div>
           </Fade>
           <Fade bottom>
             <section className="threescene">

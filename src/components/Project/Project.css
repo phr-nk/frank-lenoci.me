@@ -137,7 +137,7 @@
 .project-text {
   position: absolute;
   bottom: 0;
-  padding: 10px;
+  padding: 0 10px 10px;
   font-size: larger;
   font-family: "Courier New", Courier, monospace;
   width: -webkit-fill-available;
@@ -152,6 +152,38 @@
     ),
     rgba(0, 0, 0, 0.94);
   color: white;
+}
+
+.project-file-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid rgba(170, 255, 223, 0.75);
+  background: rgba(0, 0, 0, 0.88);
+  color: #aaffdf;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.project-file-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-file-tag {
+  flex: none;
 }
 
 .project-title {
