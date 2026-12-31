@@ -45,7 +45,7 @@ class Root extends React.Component {
         ? this.setState({ returnText: "  +  " })
         : this.setState({ returnText: "  " });
     });
-    const loadState = localStorage.getItem("loadState") == "true";
+    const loadState = localStorage.getItem("loadState") === "true";
     this.setState({ firstLoad: loadState });
     const handler = (e) => this.setState({ matches: e.matches });
     window.matchMedia("(min-width: 480px)").addEventListener("change", handler);
@@ -99,19 +99,19 @@ class Root extends React.Component {
 
     //Loop through tag array to deselect previous tags
     for (var x = 0; x < tags.length; x++) {
-      if (tags[x].name != message) {
+      if (tags[x].name !== message) {
         tags[x].selected = "notSelected";
       }
     }
 
-    if (message == "All") {
+    if (message === "All") {
       this.setState({ projects: this.state.fullProjectList });
     } else {
       var filteredArr = [];
 
       for (var i in this.state.fullProjectList) {
         for (var j in this.state.fullProjectList[i].tags) {
-          if (message == this.state.fullProjectList[i].tags[j].name) {
+          if (message === this.state.fullProjectList[i].tags[j].name) {
             filteredArr.push(this.state.fullProjectList[i]);
           }
         }
@@ -131,44 +131,47 @@ class Root extends React.Component {
     } else {
       return (
         <div id="rootmain">
-          <div
-            onClick={() =>
-              scrollToComponent(this.projectRef, {
-                offset: 0,
-                align: "top",
-                duration: 1500,
-              })
-            }
-            id="projects"
-          >
-            Projects
-          </div>{" "}
-          <div
-            onClick={() =>
-              scrollToComponent(this.contactRef, {
-                offset: 0,
-                align: "top",
-                duration: 1500,
-              })
-            }
-            className="contactStyle"
-            href="#contact"
-          >
-            Contact
-          </div>
-          <div
-            onClick={() =>
-              scrollToComponent(this.certRef, {
-                offset: 0,
-                align: "top",
-                duration: 1500,
-              })
-            }
-            className="resume"
-            href="#certssection"
-          >
-            Certifications
-          </div>
+          <nav className="hero-terminal-nav" aria-label="Main navigation">
+            <button
+              type="button"
+              onClick={() =>
+                scrollToComponent(this.projectRef, {
+                  offset: 0,
+                  align: "top",
+                  duration: 1500,
+                })
+              }
+              id="projects"
+            >
+              Projects
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                scrollToComponent(this.contactRef, {
+                  offset: 0,
+                  align: "top",
+                  duration: 1500,
+                })
+              }
+              className="contactStyle"
+            >
+              Contact
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                scrollToComponent(this.certRef, {
+                  offset: 0,
+                  align: "top",
+                  duration: 1500,
+                })
+              }
+              className="resume"
+            >
+              Certifications
+            </button>
+          </nav>
           <section className="threescene">
             {" "}
             <Bust3D
@@ -177,10 +180,13 @@ class Root extends React.Component {
               animation="follow"
             />{" "}
           </section>
-          {this.state.firstLoad == true ? (
+          {this.state.firstLoad === true ? (
             <div className="introSlide">
               <h1 className="introText">
                 <span className="loadingDots">Welcome</span>
+                <span className="introStatus">
+                  Loading user &quot;Frank Lenoci&quot;...
+                </span>
               </h1>
             </div>
           ) : (
@@ -192,13 +198,17 @@ class Root extends React.Component {
           <div>
             <CurrentSong></CurrentSong>
           </div>
-          <h2 id="subtitle">Click Anywhere Above for a 3D Ripple Effect </h2>
           <Fade bottom>
             <About></About>
           </Fade>
           <Fade bottom>
             <section className="threescene">
-              <h1 id="Skyline">3D Skyline of my 2020 GitHub Contributions</h1>
+              <h1
+                id="Skyline"
+                className="retro-section-title retro-title-skyline"
+              >
+                3D SKYLINE / GITHUB CONTRIBUTIONS 2020
+              </h1>
               <a
                 className="code"
                 href="https://github.com/phr-nk?tab=overview&from=2020-12-01&to=2020-12-31"
@@ -221,7 +231,9 @@ class Root extends React.Component {
             id="projectsection"
           ></div>
           <Fade bottom>
-            <h1 id="project-title">PROJECTS</h1>
+            <h1 id="project-title" className="retro-section-title retro-title-projects">
+              PROJECTS
+            </h1>
           </Fade>
           <Fade bottom>
             <div id="tagcontainer">
@@ -231,7 +243,7 @@ class Root extends React.Component {
                     onClick={(event) => this.handleClick(event, value.name)}
                     id="tag"
                     className={
-                      value.selected == "selected"
+                      value.selected === "selected"
                         ? value.color + " " + value.selected
                         : value.color
                     }
@@ -244,48 +256,34 @@ class Root extends React.Component {
           </Fade>
           <div>
             {this.state.matches ? (
-              <Fade bottom>
-                <div id="projectcontainer">
-                  {this.state.projects.map((value, index) => {
-                    return (
-                      <Project
-                        name={this.state.projects[index].name}
-                        img={
-                          this.state.projects[index].img != null
-                            ? this.state.projects[index].img
-                            : default_picture
-                        }
-                        subtitle={this.state.projects[index].subtitle}
-                        url={this.state.projects[index].links[0].url}
-                        github={this.state.projects[index].links[0].githubUrl}
-                        id={this.state.projects[index].id}
-                        tags={this.state.projects[index].tags}
-                      ></Project>
-                    );
-                  })}
-                </div>
-              </Fade>
+              <div id="projectcontainer">
+                {this.state.projects.map((value) => (
+                  <Project
+                    key={value.id}
+                    name={value.name}
+                    img={value.img !== null ? value.img : default_picture}
+                    subtitle={value.subtitle}
+                    url={value.links[0].url}
+                    github={value.links[0].githubUrl}
+                    id={value.id}
+                    tags={value.tags}
+                  />
+                ))}
+              </div>
             ) : (
               <div>
-                {this.state.projects.map((value, index) => {
-                  return (
-                    <Fade bottom>
-                      <Project
-                        name={this.state.projects[index].name}
-                        img={
-                          this.state.projects[index].img != null
-                            ? this.state.projects[index].img
-                            : default_picture
-                        }
-                        subtitle={this.state.projects[index].subtitle}
-                        url={this.state.projects[index].links[0].url}
-                        github={this.state.projects[index].links[0].githubUrl}
-                        id={this.state.projects[index].id}
-                        tags={this.state.projects[index].tags}
-                      ></Project>
-                    </Fade>
-                  );
-                })}
+                {this.state.projects.map((value) => (
+                  <Project
+                    key={value.id}
+                    name={value.name}
+                    img={value.img !== null ? value.img : default_picture}
+                    subtitle={value.subtitle}
+                    url={value.links[0].url}
+                    github={value.links[0].githubUrl}
+                    id={value.id}
+                    tags={value.tags}
+                  />
+                ))}
               </div>
             )}
           </div>
@@ -296,18 +294,22 @@ class Root extends React.Component {
               }}
               id="certssection"
             >
-              <h1 id="cert-title">CERTIFICATIONS</h1>
-              <div>
-                {this.state.certs.map((value, index) => {
-                  return (
-                    <Certification
-                      name={this.state.certs[index].name}
-                      picture={this.state.certs[index].picture}
-                      org={this.state.certs[index].org}
-                      issue_date={this.state.certs[index].issue_date}
-                    ></Certification>
-                  );
-                })}
+              <h1
+                id="cert-title"
+                className="retro-section-title retro-title-certifications"
+              >
+                CERTIFICATIONS
+              </h1>
+              <div className="cert-grid">
+                {this.state.certs.map((cert) => (
+                  <Certification
+                    key={cert.id}
+                    name={cert.name}
+                    picture={cert.picture}
+                    org={cert.org}
+                    issue_date={cert.issue_date}
+                  />
+                ))}
               </div>
             </div>
           </Fade>

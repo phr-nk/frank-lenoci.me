@@ -5,11 +5,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass";
-import { FilmPass } from "three/examples/jsm/postprocessing/FilmPass";
-import { GlitchPass } from "three/examples/jsm/postprocessing/GlitchPass";
 import { DotScreenPass } from "three/examples/jsm/postprocessing/DotScreenPass";
-import { LuminosityShader } from "three/examples/jsm/shaders/LuminosityShader.js";
-import { HalftonePass } from "three/examples/jsm/postprocessing/HalftonePass.js";
 import { SobelOperatorShader } from "three/examples/jsm/shaders/SobelOperatorShader.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass";
 import { AfterimagePass } from "three/examples/jsm/postprocessing/AfterimagePass";
@@ -17,20 +13,43 @@ import { AfterimagePass } from "three/examples/jsm/postprocessing/AfterimagePass
 import RippleShader from "../../shaders/Ripple";
 
 import { AsciiEffect } from "../../shaders/AsciiEffect";
+import "./Bust3D.css";
 
 class ThreeDScene extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = {
+      mode: "click",
+      isModePanelOpen: true,
+      isRotationPaused: false,
+    };
+    this.rotationPaused = false;
+  }
+
+  toggleRotation = () => {
+    this.rotationPaused = !this.rotationPaused;
+    this.setState({ isRotationPaused: this.rotationPaused });
+  };
+
+  handleModeChange = (mode) => {
+    if (this.state.mode !== mode) {
+      if (this.resetModel) {
+        this.resetModel();
+      }
+      this.setState({ mode });
+    }
+  };
+
   // Create Scene + Camera
   componentDidMount() {
     const mainScene = new THREE.Scene();
-    const FONT_MAP_SIZE = new THREE.Vector2(48, 48);
-    const FONT_CHAR_SIZE = new THREE.Vector2(4, 4);
-    const DEFAULT_LAYER = 0;
     const OCCLUSION_LAYER = 1;
 
-    var invert = true;
     var isRendering;
     var animationFrame;
-    var isPhone;
+    let crackInterval;
+    let resetTimer;
+    let rotationTime = 0;
 
     const mainCamera = new THREE.PerspectiveCamera(
       3,
@@ -87,12 +106,41 @@ class ThreeDScene extends React.Component {
     const modelContainer = new THREE.Group();
     modelContainer.layers.enable(OCCLUSION_LAYER);
     mainScene.add(modelContainer);
+    const meshSnapshots = new Map();
+    const crackEffects = [];
+    let meltAge = null;
 
     loader.load(
       "./" + this.props.object,
       (gltf) => {
         // Add default mesh
         modelContainer.add(gltf.scene);
+        gltf.scene.traverse((node) => {
+          if (!node.isMesh) {
+            return;
+          }
+
+          if (meshSnapshots.has(node.geometry)) {
+            meshSnapshots.get(node.geometry).meshes.push(node);
+            return;
+          }
+
+          const position = node.geometry.attributes.position;
+          node.geometry.computeBoundingBox();
+          meshSnapshots.set(node.geometry, {
+            geometry: node.geometry,
+            meshes: [node],
+            bounds: node.geometry.boundingBox.clone(),
+            positions: new Float32Array(position.array),
+            offsets: new Float32Array(position.array.length),
+            chippedFaces: new Set(),
+            indices: node.geometry.index
+              ? new node.geometry.index.array.constructor(
+                  node.geometry.index.array
+                )
+              : null,
+          });
+        });
         // Add black mesh set to occlusion Layer
         const occlusionScene = gltf.scene.clone();
         const blackMaterial = new THREE.MeshBasicMaterial({
@@ -112,7 +160,7 @@ class ThreeDScene extends React.Component {
       console.error
     );
     modelContainer.rotation.y = 0;
-    modelContainer.position.x = -0.05;
+    modelContainer.position.x = mainCamera.position.x;
 
     const renderTarget = new THREE.WebGLRenderTarget(
       window.innerWidth,
@@ -205,6 +253,10 @@ class ThreeDScene extends React.Component {
     }
 
     function addRipple(event) {
+      if (thisScene.state.mode !== "click") {
+        return;
+      }
+
       ripples.push({
         age: 0,
         position: new THREE.Vector2(event.clientX, event.clientY),
@@ -214,7 +266,543 @@ class ThreeDScene extends React.Component {
         ),
       });
     }
-    this.mount.addEventListener("click", addRipple);
+    const thisScene = this;
+    const canvas = renderer.domElement;
+    canvas.addEventListener("click", addRipple);
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let activePointer = null;
+    let previousPointer = null;
+
+    function getIntersection(event) {
+      const bounds = canvas.getBoundingClientRect();
+      pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
+      pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, mainCamera);
+      const intersections = raycaster.intersectObject(modelContainer, true);
+      return intersections[0] || null;
+    }
+
+    function updateGeometry(snapshot) {
+      const position = snapshot.geometry.attributes.position;
+      const array = position.array;
+      for (let i = 0; i < array.length; i++) {
+        array[i] = snapshot.positions[i] + snapshot.offsets[i];
+      }
+      position.needsUpdate = true;
+      snapshot.geometry.computeVertexNormals();
+      snapshot.geometry.computeBoundingSphere();
+    }
+
+    function scheduleRestore(delay = 3000) {
+      window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(restoreModel, delay);
+    }
+
+    function restoreModel() {
+      window.clearTimeout(resetTimer);
+      window.clearInterval(crackInterval);
+      activePointer = null;
+      previousPointer = null;
+      meltAge = null;
+      crackEffects.forEach((effect) => {
+        effect.mesh.parent.remove(effect.mesh);
+        effect.geometries.forEach((geometry) => geometry.dispose());
+        effect.materials.forEach((material) => material.dispose());
+      });
+      crackEffects.length = 0;
+      meshSnapshots.forEach((snapshot) => {
+        const position = snapshot.geometry.attributes.position;
+        position.array.set(snapshot.positions);
+        position.needsUpdate = true;
+        snapshot.offsets.fill(0);
+        snapshot.chippedFaces.clear();
+
+        if (snapshot.indices && snapshot.geometry.index) {
+          snapshot.geometry.index.array.set(snapshot.indices);
+          snapshot.geometry.index.needsUpdate = true;
+        }
+
+        snapshot.geometry.computeVertexNormals();
+        snapshot.geometry.computeBoundingSphere();
+      });
+    }
+    this.resetModel = restoreModel;
+
+    function applyGrab(intersection, deltaX, deltaY) {
+      const snapshot = meshSnapshots.get(intersection.object.geometry);
+      if (!snapshot) {
+        return;
+      }
+
+      const center = intersection.object.worldToLocal(intersection.point.clone());
+      const radius = 0.3;
+      const influence = new THREE.Vector3(deltaX * 0.0015, -deltaY * 0.0015, 0);
+      for (let i = 0; i < snapshot.positions.length; i += 3) {
+        const dx = snapshot.positions[i] - center.x;
+        const dy = snapshot.positions[i + 1] - center.y;
+        const dz = snapshot.positions[i + 2] - center.z;
+        const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (distance < radius) {
+          const weight = Math.pow(1 - distance / radius, 2);
+          snapshot.offsets[i] += influence.x * weight;
+          snapshot.offsets[i + 1] += influence.y * weight;
+          snapshot.offsets[i + 2] += influence.z * weight;
+        }
+      }
+      updateGeometry(snapshot);
+      scheduleRestore();
+    }
+
+    function applyChip(intersection) {
+      const snapshot = meshSnapshots.get(intersection.object.geometry);
+      if (!snapshot) {
+        return;
+      }
+
+      const hitPoint = intersection.point.clone();
+      const position = snapshot.geometry.attributes.position;
+      const indices = snapshot.geometry.index;
+      const faceCount = indices
+        ? indices.array.length / 3
+        : position.count / 3;
+      const faceAt = (faceIndex) => {
+        if (snapshot.chippedFaces.has(faceIndex)) {
+          return null;
+        }
+
+        const vertexIndices = indices
+          ? [
+              indices.array[faceIndex * 3],
+              indices.array[faceIndex * 3 + 1],
+              indices.array[faceIndex * 3 + 2],
+            ]
+          : [faceIndex * 3, faceIndex * 3 + 1, faceIndex * 3 + 2];
+        if (
+          vertexIndices[0] === vertexIndices[1] &&
+          vertexIndices[1] === vertexIndices[2]
+        ) {
+          return null;
+        }
+        const vertices = vertexIndices.map((vertexIndex) =>
+          intersection.object.localToWorld(
+            new THREE.Vector3().fromBufferAttribute(position, vertexIndex)
+          )
+        );
+        const centroid = vertices[0]
+          .clone()
+          .add(vertices[1])
+          .add(vertices[2])
+          .multiplyScalar(1 / 3);
+        return { faceIndex, vertexIndices, vertices, centroid };
+      };
+
+      let selectedFace =
+        intersection.faceIndex >= 0 && intersection.faceIndex < faceCount
+          ? faceAt(intersection.faceIndex)
+          : null;
+      if (!selectedFace) {
+        let nearestDistance = Infinity;
+        for (let faceIndex = 0; faceIndex < faceCount; faceIndex += 1) {
+          const candidate = faceAt(faceIndex);
+          if (!candidate) {
+            continue;
+          }
+          const distance = candidate.centroid.distanceToSquared(hitPoint);
+          if (distance < nearestDistance) {
+            selectedFace = candidate;
+            nearestDistance = distance;
+          }
+        }
+      }
+
+      if (!selectedFace) {
+        return;
+      }
+
+      const { faceIndex, vertexIndices, vertices } = selectedFace;
+      snapshot.chippedFaces.add(faceIndex);
+      const localHitPoint = intersection.object.worldToLocal(hitPoint.clone());
+      if (!snapshot.geometry.boundingSphere) {
+        snapshot.geometry.computeBoundingSphere();
+      }
+      const dentRadius = Math.max(
+        0.12,
+        Math.min(0.32, snapshot.geometry.boundingSphere.radius * 0.18)
+      );
+      for (let i = 0; i < snapshot.positions.length; i += 3) {
+        const dx = snapshot.positions[i] - localHitPoint.x;
+        const dy = snapshot.positions[i + 1] - localHitPoint.y;
+        const dz = snapshot.positions[i + 2] - localHitPoint.z;
+        const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (distance > 0 && distance < dentRadius) {
+          const depth = Math.pow(1 - distance / dentRadius, 2) * 0.12;
+          snapshot.offsets[i] -= (dx / distance) * depth;
+          snapshot.offsets[i + 1] -= (dy / distance) * depth;
+          snapshot.offsets[i + 2] -= (dz / distance) * depth;
+        }
+      }
+      const fragmentCenter = vertices[0]
+        .clone()
+        .add(vertices[1])
+        .add(vertices[2])
+        .multiplyScalar(1 / 3);
+      const fragmentGeometry = new THREE.BufferGeometry();
+      fragmentGeometry.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(
+          vertices.flatMap((vertex) => [
+            vertex.x - fragmentCenter.x,
+            vertex.y - fragmentCenter.y,
+            vertex.z - fragmentCenter.z,
+          ]),
+          3
+        )
+      );
+      fragmentGeometry.computeVertexNormals();
+      const sourceMaterial = Array.isArray(intersection.object.material)
+        ? intersection.object.material[
+            intersection.face.materialIndex || 0
+          ]
+        : intersection.object.material;
+      const fragmentMaterial = sourceMaterial.clone();
+      const fragment = new THREE.Mesh(fragmentGeometry, fragmentMaterial);
+      fragment.position.copy(fragmentCenter);
+      mainScene.add(fragment);
+
+      const normal = vertices[1]
+        .clone()
+        .sub(vertices[0])
+        .cross(vertices[2].clone().sub(vertices[0]))
+        .normalize();
+      const towardCamera = mainCamera.position.clone().sub(hitPoint).normalize();
+      if (normal.dot(towardCamera) < 0) {
+        normal.negate();
+      }
+      const impactGroup = new THREE.Group();
+      impactGroup.position.copy(hitPoint).addScaledVector(normal, 0.012);
+      impactGroup.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0, 0, 1),
+        normal
+      );
+      const impactMaterial = new THREE.MeshBasicMaterial({
+        color: 0x100d13,
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      const impactRingMaterial = new THREE.MeshBasicMaterial({
+        color: 0x8c34ff,
+        transparent: true,
+        opacity: 0.9,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      const impactSpot = new THREE.Mesh(
+        new THREE.CircleGeometry(0.075, 16),
+        impactMaterial
+      );
+      const impactRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.078, 0.105, 16),
+        impactRingMaterial
+      );
+      impactGroup.add(impactSpot, impactRing);
+      mainScene.add(impactGroup);
+
+      if (indices) {
+        const firstVertex = vertexIndices[0];
+        indices.array[faceIndex * 3 + 1] = firstVertex;
+        indices.array[faceIndex * 3 + 2] = firstVertex;
+        indices.needsUpdate = true;
+      } else {
+        for (let vertexNumber = 1; vertexNumber < 3; vertexNumber += 1) {
+          const offset = vertexIndices[vertexNumber] * 3;
+          const firstOffset = vertexIndices[0] * 3;
+          snapshot.offsets[offset] =
+            position.array[firstOffset] - snapshot.positions[offset];
+          snapshot.offsets[offset + 1] =
+            position.array[firstOffset + 1] -
+            snapshot.positions[offset + 1];
+          snapshot.offsets[offset + 2] =
+            position.array[firstOffset + 2] -
+            snapshot.positions[offset + 2];
+        }
+      }
+      updateGeometry(snapshot);
+      crackEffects.push({
+        mesh: fragment,
+        velocity: normal.multiplyScalar(2.2).add(new THREE.Vector3(0, 0.9, 0)),
+        angularVelocity: new THREE.Vector3(4, 5, 3),
+        age: 0,
+        lifetime: 2.5,
+        geometries: [fragmentGeometry],
+        materials: [fragmentMaterial],
+      });
+      crackEffects.push({
+        mesh: impactGroup,
+        velocity: null,
+        age: 0,
+        lifetime: 1.2,
+        geometries: [impactSpot.geometry, impactRing.geometry],
+        materials: [impactMaterial, impactRingMaterial],
+      });
+      scheduleRestore();
+    }
+
+    function updateCrackEffects(delta) {
+      for (let i = crackEffects.length - 1; i >= 0; i -= 1) {
+        const effect = crackEffects[i];
+        effect.age += delta;
+        const progress = effect.age / effect.lifetime;
+        if (progress >= 1) {
+          effect.mesh.parent.remove(effect.mesh);
+          effect.geometries.forEach((geometry) => geometry.dispose());
+          effect.materials.forEach((material) => material.dispose());
+          crackEffects.splice(i, 1);
+          continue;
+        }
+
+        if (effect.velocity) {
+          effect.velocity.y -= 2.4 * delta;
+          effect.mesh.position.addScaledVector(effect.velocity, delta);
+          effect.mesh.rotation.x += effect.angularVelocity.x * delta;
+          effect.mesh.rotation.y += effect.angularVelocity.y * delta;
+          effect.mesh.rotation.z += effect.angularVelocity.z * delta;
+        } else {
+          effect.mesh.scale.setScalar(1 + progress * 0.65);
+          effect.mesh.children.forEach((child) => {
+            child.material.opacity = 0.95 * (1 - progress);
+          });
+        }
+      }
+    }
+
+    function startMelt(intersection) {
+      if (meltAge !== null || !intersection || !intersection.point) {
+        return;
+      }
+      const meltOrigins = [];
+      meshSnapshots.forEach((snapshot) => {
+        const mesh = snapshot.meshes[0];
+        if (!mesh) {
+          return;
+        }
+        const worldQuaternion = new THREE.Quaternion();
+        mesh.getWorldQuaternion(worldQuaternion);
+        const localUp = new THREE.Vector3(0, 1, 0).applyQuaternion(
+          worldQuaternion.clone().inverse()
+        );
+        const localPoint = mesh.worldToLocal(intersection.point.clone());
+        const startHeight =
+          localPoint.x * localUp.x +
+          localPoint.y * localUp.y +
+          localPoint.z * localUp.z;
+        let minHeight = Infinity;
+        let maxHeight = -Infinity;
+        for (let i = 0; i < snapshot.positions.length; i += 3) {
+          const vertexHeight =
+            snapshot.positions[i] * localUp.x +
+            snapshot.positions[i + 1] * localUp.y +
+            snapshot.positions[i + 2] * localUp.z;
+          minHeight = Math.min(minHeight, vertexHeight);
+          maxHeight = Math.max(maxHeight, vertexHeight);
+        }
+        meltOrigins.push({
+          snapshot,
+          localUp,
+          localPoint,
+          startHeight,
+          minHeight,
+          maxHeight,
+        });
+      });
+
+      if (!meltOrigins.length) {
+        return;
+      }
+
+      meltOrigins.forEach(
+        ({
+          snapshot,
+          localUp,
+          localPoint,
+          startHeight,
+          minHeight,
+          maxHeight,
+        }) => {
+          snapshot.meltAxis = localUp;
+          snapshot.meltStartPoint = localPoint;
+          snapshot.meltStartHeight = startHeight;
+          snapshot.meltMinHeight = minHeight;
+          snapshot.meltMaxHeight = maxHeight;
+        }
+      );
+      meltAge = 0;
+      scheduleRestore(10000);
+    }
+
+    function updateMeltEffect(delta) {
+      if (meltAge === null) {
+        return;
+      }
+
+      meltAge += delta;
+      const meltTravelDuration = 4.5;
+      const meltDurationPerVertex = 2.8;
+      meshSnapshots.forEach((snapshot) => {
+        if (
+          !snapshot.meltAxis ||
+          !snapshot.meltStartPoint ||
+          !Number.isFinite(snapshot.meltMinHeight) ||
+          !Number.isFinite(snapshot.meltMaxHeight)
+        ) {
+          return;
+        }
+        const position = snapshot.geometry.attributes.position;
+        const localUp = snapshot.meltAxis;
+        const localDown = localUp.clone().negate();
+        const bounds = snapshot.bounds;
+        const localCenter = bounds.getCenter(new THREE.Vector3());
+        const height = Math.max(
+          snapshot.meltMaxHeight - snapshot.meltMinHeight,
+          0.001
+        );
+
+        for (let i = 0; i < snapshot.positions.length; i += 3) {
+          const x = snapshot.positions[i];
+          const y = snapshot.positions[i + 1];
+          const z = snapshot.positions[i + 2];
+          const vertexHeight =
+            x * localUp.x + y * localUp.y + z * localUp.z;
+          const vertexMeltStart = Math.max(
+            0,
+            ((snapshot.meltStartHeight - vertexHeight) / height) *
+              meltTravelDuration
+          );
+          const fromMeltStart = new THREE.Vector3(
+            x - snapshot.meltStartPoint.x,
+            y - snapshot.meltStartPoint.y,
+            z - snapshot.meltStartPoint.z
+          );
+          const horizontalFromStart = fromMeltStart.addScaledVector(
+            localUp,
+            -fromMeltStart.dot(localUp)
+          );
+          const radialDelay =
+            (horizontalFromStart.length() / height) * 1.2;
+          const vertexProgress = Math.max(
+            0,
+            Math.min(
+              1,
+              (meltAge - vertexMeltStart - radialDelay) /
+                meltDurationPerVertex
+            )
+          );
+          const meltAmount =
+            vertexProgress * vertexProgress * (3 - 2 * vertexProgress);
+          const wobble =
+            Math.sin(meltAge * 8 + x * 5 + z * 4) *
+            height *
+            0.035 *
+            meltAmount;
+          const spread = 0.2 * meltAmount;
+          const fromCenter = new THREE.Vector3(
+            x - localCenter.x,
+            y - localCenter.y,
+            z - localCenter.z
+          );
+          const horizontal = fromCenter.addScaledVector(
+            localUp,
+            -fromCenter.dot(localUp)
+          );
+          const downwardAmount = Math.max(
+            0,
+            Math.min(
+              vertexHeight - snapshot.meltMinHeight,
+              height * 0.72 * meltAmount + wobble
+            )
+          );
+          const displacement = horizontal
+            .multiplyScalar(spread)
+            .addScaledVector(localDown, downwardAmount);
+          snapshot.offsets[i] = displacement.x;
+          snapshot.offsets[i + 1] = displacement.y;
+          snapshot.offsets[i + 2] = displacement.z;
+        }
+
+        updateGeometry(snapshot);
+        position.needsUpdate = true;
+      });
+    }
+
+    function onPointerDown(event) {
+      if (thisScene.state.mode === "click") {
+        return;
+      }
+
+      activePointer = event.pointerId;
+      previousPointer = {
+        x: event.clientX,
+        y: event.clientY,
+      };
+      canvas.setPointerCapture(event.pointerId);
+      if (thisScene.state.mode === "melt") {
+        const intersection = getIntersection(event);
+        startMelt(intersection);
+      } else if (thisScene.state.mode === "crack") {
+        const intersection = getIntersection(event);
+        if (intersection) {
+          applyChip(intersection);
+        }
+        crackInterval = window.setInterval(() => {
+          const currentIntersection = getIntersection(previousPointer);
+          if (currentIntersection) {
+            applyChip(currentIntersection);
+          }
+        }, 250);
+      }
+    }
+
+    function onPointerMove(event) {
+      if (thisScene.state.mode === "click") {
+        return;
+      }
+
+      if (activePointer === event.pointerId) {
+        const intersection = getIntersection(event);
+        if (
+          thisScene.state.mode === "grab" &&
+          intersection &&
+          previousPointer
+        ) {
+          applyGrab(
+            intersection,
+            event.clientX - previousPointer.x,
+            event.clientY - previousPointer.y
+          );
+        }
+        previousPointer = {
+          x: event.clientX,
+          y: event.clientY,
+        };
+      }
+    }
+
+    function onPointerUp(event) {
+      if (activePointer !== event.pointerId) {
+        return;
+      }
+      activePointer = null;
+      previousPointer = null;
+      window.clearInterval(crackInterval);
+    }
+
+    canvas.addEventListener("pointerdown", onPointerDown);
+    canvas.addEventListener("pointermove", onPointerMove);
+    canvas.addEventListener("pointerup", onPointerUp);
+    canvas.addEventListener("pointercancel", onPointerUp);
 
     // ASCII Effect
 
@@ -224,31 +812,7 @@ class ThreeDScene extends React.Component {
     tFont.minFilter = THREE.NearestFilter;
     tFont.magFilter = THREE.NearestFilter;
 
-    function getLowResSize() {
-      const charCountPrecise = [
-        window.innerWidth / FONT_CHAR_SIZE.x,
-        window.innerHeight / FONT_CHAR_SIZE.y,
-      ];
-
-      const charCountCeil = charCountPrecise.map(Math.ceil);
-
-      return {
-        charCountPrecise,
-        charCountCeil,
-      };
-    }
-
     //Animations:
-
-    // Mouse Move
-
-    function mousemove(e) {
-      modelContainer.rotation.y =
-        2 * ((e.clientX / window.innerWidth) * 0.7 - 0.4);
-    }
-    if (this.props.animation == "follow") {
-      this.mount.addEventListener("mousemove", mousemove);
-    }
 
     //Rotate
 
@@ -256,43 +820,16 @@ class ThreeDScene extends React.Component {
     var composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(mainScene, mainCamera));
 
-    const filmPass = new FilmPass(0.6, 0.025, 648, false);
-    //composer.addPass(filmPass);
-
-    const effectGrayScale = new ShaderPass(LuminosityShader);
-    //composer.addPass(effectGrayScale);
-
     const sobelPass = new ShaderPass(SobelOperatorShader);
     sobelPass.uniforms["resolution"].value.x =
       window.innerWidth * window.devicePixelRatio;
     sobelPass.uniforms["resolution"].value.y =
       window.innerHeight * window.devicePixelRatio;
     //composer.addPass(sobelPass);
-    const params = {
-      shape: 1,
-      radius: 4,
-      rotateR: Math.PI / 12,
-      rotateB: (Math.PI / 12) * 2,
-      rotateG: (Math.PI / 12) * 3,
-      scatter: 0,
-      blending: 1,
-      blendingMode: 1,
-      greyscale: false,
-      disable: false,
-    };
-    const halftonePass = new HalftonePass(
-      window.innerWidth,
-      window.innerHeight,
-      params
-    );
-    //composer.addPass(halftonePass);
-    if (this.props.shaders == true) {
+    if (this.props.shaders === true) {
       const afterimagePass = new AfterimagePass();
       afterimagePass.uniforms["damp"].value = 0.98;
       composer.addPass(afterimagePass);
-
-      const glitchPass = new GlitchPass();
-      //composer.addPass(glitchPass);
 
       const dotPass = new DotScreenPass();
       composer.addPass(dotPass);
@@ -318,19 +855,20 @@ class ThreeDScene extends React.Component {
 
     function resizeRenderer() {
       if (window.innerWidth <= 400) {
-        isPhone = true;
         rippleCanvas.width = rippleCanvas.style.width = window.innerWidth;
         rippleCanvas.height = rippleCanvas.style.height = window.innerHeight;
-        modelContainer.position.x = -0.12;
+        modelContainer.position.x = mainCamera.position.x;
+        modelContainer.position.y = -0.1;
         mainCamera.position.z = 15;
         mainCamera.position.y = 0.2;
         renderer.setSize(window.innerWidth, window.innerHeight);
         mainCamera.aspect = window.innerWidth / window.innerHeight;
         mainCamera.updateProjectionMatrix();
       } else {
-        isPhone = false;
         rippleCanvas.width = rippleCanvas.style.width = window.innerWidth;
         rippleCanvas.height = rippleCanvas.style.height = window.innerHeight;
+        modelContainer.position.x = mainCamera.position.x;
+        modelContainer.position.y = 0;
         renderer.setSize(window.innerWidth, window.innerHeight);
         mainCamera.aspect = window.innerWidth / window.innerHeight;
         mainCamera.updateProjectionMatrix();
@@ -353,6 +891,21 @@ class ThreeDScene extends React.Component {
       // Render with composer effects (un comment code below)
       //=============================
       renderRipples(delta);
+      updateMeltEffect(delta);
+      updateCrackEffects(delta);
+      if (!thisScene.rotationPaused) {
+        rotationTime += delta;
+        const leftLimit = -0.55;
+        const rightLimit = 0.25;
+        const rotationRange = rightLimit - leftLimit;
+        const rotationTravel =
+          (rotationTime * 0.08 + rotationRange + rightLimit) %
+          (rotationRange * 2);
+        modelContainer.rotation.y =
+          rotationTravel <= rotationRange
+            ? leftLimit + rotationTravel
+            : rightLimit - (rotationTravel - rotationRange);
+      }
 
       renderer.setRenderTarget(renderTarget);
       renderer.render(mainScene, mainCamera);
@@ -360,10 +913,6 @@ class ThreeDScene extends React.Component {
       renderer.setRenderTarget(null);
       composer.render();
       //==============================
-      // modelContainer.rotation.y += 0.05;
-      if (isPhone)
-        modelContainer.rotation.y =
-          Math.sin(Date.now() * 0.0005) * Math.PI * 0.09;
       animationFrame = requestAnimationFrame(render);
 
       isRendering = true;
@@ -374,7 +923,7 @@ class ThreeDScene extends React.Component {
     }
     render();
 
-    window.addEventListener("scroll", () => {
+    const onScroll = () => {
       var scrollPosition = window.scrollY;
 
       //element is almost about to be visible, time to start rendering
@@ -392,11 +941,139 @@ class ThreeDScene extends React.Component {
           stopRendering(animationFrame);
         }
       }
-    });
+    };
+    window.addEventListener("scroll", onScroll);
+
+    this.cleanup = () => {
+      window.clearTimeout(resetTimer);
+      window.clearInterval(crackInterval);
+      restoreModel();
+      this.resetModel = null;
+      window.removeEventListener("resize", resizeRenderer);
+      window.removeEventListener("scroll", onScroll);
+      canvas.removeEventListener("click", addRipple);
+      canvas.removeEventListener("pointerdown", onPointerDown);
+      canvas.removeEventListener("pointermove", onPointerMove);
+      canvas.removeEventListener("pointerup", onPointerUp);
+      canvas.removeEventListener("pointercancel", onPointerUp);
+      window.cancelAnimationFrame(animationFrame);
+      renderer.dispose();
+      composer.renderTarget1.dispose();
+      composer.renderTarget2.dispose();
+      composer.copyPass.material.dispose();
+      composer.passes.forEach((pass) => {
+        if (typeof pass.dispose === "function") {
+          pass.dispose();
+        }
+        if (pass.material) {
+          pass.material.dispose();
+        }
+        if (pass.shaderMaterial) {
+          pass.shaderMaterial.dispose();
+        }
+        if (pass.copyFsQuad) {
+          pass.copyFsQuad.material.dispose();
+        }
+        if (pass.textureComp) {
+          pass.textureComp.dispose();
+        }
+        if (pass.textureOld) {
+          pass.textureOld.dispose();
+        }
+        if (pass.materialHighPassFilter) {
+          pass.materialHighPassFilter.dispose();
+        }
+        if (pass.separableBlurMaterials) {
+          pass.separableBlurMaterials.forEach((material) => material.dispose());
+        }
+        if (pass.compositeMaterial) {
+          pass.compositeMaterial.dispose();
+        }
+        if (pass.blendMaterial) {
+          pass.blendMaterial.dispose();
+        }
+      });
+      renderTarget.dispose();
+      depthTexture.dispose();
+      rippleTexture.dispose();
+    };
+  }
+
+  componentWillUnmount() {
+    if (this.cleanup) {
+      this.cleanup();
+    }
   }
   // === THREE.JS EXAMPLE CODE END ===
   render() {
-    return <div ref={(ref) => (this.mount = ref)} />;
+    const modes = [
+      { id: "click", label: "Click" },
+      { id: "grab", label: "Grab" },
+      { id: "crack", label: "Impact" },
+      { id: "melt", label: "Melt" },
+    ];
+    const descriptions = {
+      click: "Click the model to create ripples.",
+      grab: "Drag the model to pull and deform it.",
+      crack: "Press or drag to chip the model with impact.",
+      melt: "Click the model to watch it melt and reset.",
+    };
+
+    return (
+      <div className="bust3d-widget">
+        <div className="bust3d-canvas" ref={(ref) => (this.mount = ref)} />
+        <div className="bust3d-mode-panel">
+          <button
+            type="button"
+            className="bust3d-panel-toggle"
+            aria-expanded={this.state.isModePanelOpen}
+            onClick={() =>
+              this.setState({ isModePanelOpen: !this.state.isModePanelOpen })
+            }
+          >
+            {this.state.isModePanelOpen ? "Hide modes −" : "Show modes +"}
+          </button>
+          {this.state.isModePanelOpen && (
+            <div className="bust3d-mode-options">
+              <div
+                className="bust3d-mode-buttons"
+                role="group"
+                aria-label="3D model interaction mode"
+              >
+                {modes.map((mode) => (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    className={
+                      this.state.mode === mode.id ? "bust3d-mode-active" : ""
+                    }
+                    aria-pressed={this.state.mode === mode.id}
+                    onClick={() => this.handleModeChange(mode.id)}
+                  >
+                    {mode.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="bust3d-rotation-toggle"
+                aria-pressed={this.state.isRotationPaused}
+                onClick={this.toggleRotation}
+              >
+                {this.state.isRotationPaused
+                  ? "Resume rotation"
+                  : "Pause rotation"}
+              </button>
+              <p aria-live="polite">
+                {descriptions[this.state.mode]}{" "}
+                {this.state.mode !== "click" &&
+                  "Changes reset after 3 seconds of inactivity."}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    );
   }
 }
 

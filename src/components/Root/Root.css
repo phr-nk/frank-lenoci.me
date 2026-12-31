@@ -28,24 +28,6 @@
     margin-right: auto;
     z-index: 5;
   }
- body #Skyline{
-   
-    width:75vw;
-  
-  
-  }
-  body #project-title{
-   
-    width:75vw;
-  
-  
-  }
-  body #cert-title{
-   
-    width:75vw;
-  
-  
-  }
  body #tagcontainer {
 
     margin-right:0.5rem;
@@ -303,36 +285,60 @@
   }
 }
 #Skyline{
-  margin-top: 15vh;
- position: absolute;
- left: 0;
-    right: 0;
-    z-index: 5;
-    margin-left: auto;
-    margin-right: auto;
-  font-size: x-large;
-  color: black;
-  text-align: center;
-  background-color: white;
-  width:25vw;
-
-
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  width: fit-content;
+  margin: 15vh auto 0;
 }
-#project-title{
-  color: black;
+.retro-section-title {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin: 2rem auto 1.25rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid rgba(150, 255, 220, 0.6);
+  background: #000;
+  color: #fff;
+  font-family: "Courier New", Courier, monospace;
+  font-size: clamp(1rem, 2.5vw, 1.5rem);
+  letter-spacing: 0.12em;
   text-align: center;
-  background-color: white;
-  width:10vw;
-  margin-left:auto;
-  margin-right: auto;
 }
-#cert-title{
-  color: black;
-  text-align: center;
-  background-color: white;
-  width:10vw;
-  margin-left:auto;
-  margin-right: auto;
+
+.retro-section-title::before {
+  color: #aaffdf;
+  margin-right: 0.45em;
+}
+
+.retro-title-about::before {
+  content: "C:\\USER>";
+}
+
+.retro-title-projects::before {
+  content: "C:\\PROJECTS>";
+}
+
+.retro-title-certifications::before {
+  content: "C:\\CERTS>";
+}
+
+.retro-title-contact::before {
+  content: "C:\\CONTACT>";
+}
+
+.retro-title-skyline::before {
+  content: "C:\\GITHUB>";
+}
+
+.cert-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  align-items: start;
+  gap: 1.25rem;
+  width: min(calc(100% - 2rem), 1100px);
+  margin: 0 auto 3rem;
 }
 .introSlide {
   opacity: 1;
@@ -348,16 +354,66 @@
   animation-fill-mode: forwards;
 }
 .introText {
-  margin: 0;
-  font-size: xx-large;
   position: absolute;
-  top: 50%;
-  left: 50%;
-  margin-right: -50%;
-  transform: translate(-50%, -50%);
-  animation: fadeIn;
-  animation-duration: 2s;
+  top: 3rem;
+  left: 3rem;
+  margin: 0;
+  color: #aaffdf;
+  font-family: "Courier New", Courier, monospace;
+  font-size: clamp(1.2rem, 3vw, 2rem);
+  text-align: left;
+  text-shadow: 0 0 12px rgba(100, 255, 210, 0.55);
+  animation: crt-boot-text 2.6s steps(1, end);
   animation-fill-mode: forwards;
+}
+
+.introText::before {
+  color: #fff;
+  content: "C:\\> ";
+}
+
+.introStatus {
+  display: block;
+  margin-top: 0.6rem;
+  color: rgba(170, 255, 223, 0.78);
+  font-size: 0.62em;
+}
+
+@keyframes crt-boot-text {
+  0%,
+  9% {
+    opacity: 0;
+    transform: translateX(18px) scaleX(0.96);
+  }
+  10% {
+    opacity: 0.25;
+  }
+  12% {
+    opacity: 1;
+  }
+  14% {
+    opacity: 0.45;
+  }
+  16% {
+    opacity: 1;
+    transform: translateX(0) scaleX(1);
+  }
+  19% {
+    opacity: 0.72;
+  }
+  21%,
+  100% {
+    opacity: 1;
+    transform: translateX(0) scaleX(1);
+  }
+}
+
+@media (max-width: 480px) {
+  .introText {
+    top: 1.5rem;
+    left: 1.25rem;
+    font-size: x-large;
+  }
 }
 .footerText {
   font-family: "Courier New", Courier, monospace;
@@ -405,6 +461,89 @@
 }
 #rootmain {
   vertical-align: middle;
+}
+.hero-terminal-nav {
+  position: absolute;
+  top: 22vh;
+  left: clamp(1rem, 4vw, 4rem);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  border-left: 1px solid rgba(150, 255, 220, 0.6);
+  background: rgba(0, 0, 0, 0.62);
+  font-family: "Courier New", Courier, monospace;
+  text-align: left;
+}
+.hero-terminal-nav::before {
+  margin-bottom: 0.25rem;
+  color: rgba(150, 255, 220, 0.72);
+  content: "C:\\NAVIGATION>";
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
+.hero-terminal-nav #projects,
+.hero-terminal-nav .contactStyle,
+.hero-terminal-nav .resume {
+  position: static;
+  top: auto;
+  right: auto;
+  left: auto;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: clamp(0.9rem, 1.25vw, 1.2rem);
+  text-align: left;
+  animation: none;
+}
+.hero-terminal-nav #projects::before,
+.hero-terminal-nav .contactStyle::before,
+.hero-terminal-nav .resume::before {
+  color: rgba(150, 255, 220, 0.85);
+  content: "> ";
+}
+.hero-terminal-nav #projects:hover,
+.hero-terminal-nav .contactStyle:hover,
+.hero-terminal-nav .resume:hover,
+.hero-terminal-nav #projects:focus-visible,
+.hero-terminal-nav .contactStyle:focus-visible,
+.hero-terminal-nav .resume:focus-visible {
+  outline: none;
+  color: #aaffdf;
+  text-shadow: 0 0 8px rgba(100, 255, 210, 0.7);
+}
+@media (max-width: 480px) {
+  .hero-terminal-nav {
+    top: 1rem;
+    left: 1rem;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+    max-width: calc(100% - 2rem);
+    padding: 0.45rem 0.6rem;
+    background: rgba(0, 0, 0, 0.72);
+  }
+  .hero-terminal-nav::before {
+    display: none;
+  }
+  .hero-terminal-nav #projects,
+  .hero-terminal-nav .contactStyle,
+  .hero-terminal-nav .resume {
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+  body #title {
+    z-index: 10;
+    margin-top: -45vh;
+  }
 }
 #projectsection {
   margin-bottom: 5rem;

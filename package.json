@@ -3,29 +3,29 @@
   "name": "phrank.me",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
-    "@testing-library/jest-dom": "^4.2.4",
-    "@testing-library/react": "^9.5.0",
-    "@testing-library/user-event": "^7.2.1",
-    "buffer": "^6.0.3",
-    "dotenv": "^16.0.2",
-    "history": "^5.0.0",
-    "query-string": "^7.1.1",
-    "react": "^16.13.1",
-    "react-device-detect": "^1.17.0",
-    "react-dom": "^16.13.1",
-    "react-loader-spinner": "^5.3.4",
+    "@testing-library/jest-dom": "^5.17.0",
+    "@testing-library/react": "^12.1.5",
+    "@testing-library/user-event": "^14.6.15",
+    "dotenv": "^16.6.1",
+    "express": "^4.22.3",
+    "pg": "^8.23.1",
+    "react": "^16.14.0",
+    "react-dom": "^16.14.0",
     "react-reveal": "^1.2.2",
-    "react-router-dom": "^5.2.0",
+    "react-router-dom": "^5.3.4",
     "react-scripts": "^5.0.1",
     "react-scroll-to-component": "^1.0.2",
-    "react-three-fiber": "^4.1.4",
-    "react-transition-group": "^4.4.1",
-    "three": "^0.125.0"
+    "three": "^0.125.2"
   },
   "scripts": {
     "predeploy": "npm run build",
     "start": "react-scripts start",
+    "start:frontend": "react-scripts start",
+    "test:server": "node --test server/app.test.js",
     "deploy": "gh-pages -d build",
     "build": "react-scripts build",
     "test": "react-scripts test",
@@ -34,6 +34,7 @@
   "eslintConfig": {
     "extends": "react-app"
   },
+  "proxy": "http://localhost:5000",
   "browserslist": {
     "production": [
       ">0.2%",
@@ -47,6 +48,6 @@
     ]
   },
   "devDependencies": {
-    "gh-pages": "^2.2.0"
+    "gh-pages": "^6.3.0"
   }
 }

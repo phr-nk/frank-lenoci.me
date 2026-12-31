@@ -127,3 +127,43 @@
     margin-right:2rem;
     margin-top:0.5rem;
  }
+
+body .song-box {
+  position: absolute;
+  top: calc(100vh - 9rem);
+  left: auto;
+  right: clamp(1rem, 2vw, 1.5rem);
+  z-index: 2;
+  width: min(25rem, calc(100vw - 3rem));
+}
+
+body .song-content {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 7rem;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  background-color: rgba(0, 0, 0, 0.85);
+  color: #fff;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.95rem;
+}
+
+.song-intro-text {
+  font-size: 0.9rem;
+}
+
+@media (max-width: 480px) {
+  body .song-box {
+    position: relative;
+    bottom: auto;
+    top: auto;
+    left: auto;
+    right: auto;
+    width: calc(100% - 2rem);
+    margin: 1rem auto 0;
+    z-index: 12;
+  }
+}
