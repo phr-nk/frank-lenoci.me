@@ -625,13 +625,99 @@
   font-family: "Courier New", Courier, monospace;
   text-align: left;
 }
+
 .hero-terminal-nav::before {
   margin-bottom: 0.25rem;
   color: rgba(150, 255, 220, 0.72);
   content: "C:\\NAVIGATION>";
-  font-size: 0.72rem;
+  font-size: clamp(1.25rem, 2.6vw, 2.1rem);
   letter-spacing: 0.08em;
 }
+
+@media (min-width: 701px) {
+  #rootmain .hero-terminal-shell-fixed {
+    position: fixed;
+    top: 0;
+    left: 1rem;
+    z-index: 1002;
+    display: flex;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+    box-sizing: border-box;
+    padding: 0.55rem 0.75rem;
+    border-left: 1px solid rgba(150, 255, 220, 0.6);
+    background: rgba(0, 0, 0, 0.94);
+    font-family: "Courier New", Courier, monospace;
+  }
+
+  #rootmain .hero-terminal-shell-fixed .hero-bottom-row {
+    position: static;
+    display: block;
+    margin: 0;
+    pointer-events: auto;
+  }
+
+  #rootmain .hero-terminal-shell-fixed #title.hero-title {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    font-size: clamp(1rem, 1.4vw, 1.3rem);
+    font-weight: normal;
+    line-height: 1.4;
+    letter-spacing: normal;
+    text-shadow: none;
+    animation: none;
+  }
+
+  #rootmain .hero-terminal-shell-fixed .hero-terminal-nav {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 0.5rem 1rem;
+    width: max-content;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  #rootmain .hero-terminal-shell-fixed .hero-terminal-nav::before {
+    display: block;
+    flex: none;
+    margin: 0;
+    color: #aaffdf;
+    font-size: clamp(1rem, 1.4vw, 1.3rem);
+    letter-spacing: normal;
+    white-space: nowrap;
+  }
+
+  #rootmain .hero-terminal-shell-fixed .hero-terminal-nav #projects,
+  #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .aboutStyle,
+  #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .contactStyle,
+  #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .resume {
+    flex: none;
+    font-size: clamp(0.9rem, 1.1vw, 1.05rem);
+    white-space: nowrap;
+  }
+
+  #rootmain .hero-terminal-shell-fixed .hero-terminal-nav #projects::before,
+  #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .aboutStyle::before,
+  #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .contactStyle::before,
+  #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .resume::before {
+    margin: 0;
+    color: #aaffdf;
+  }
+}
+
 .hero-terminal-nav #projects,
 .hero-terminal-nav .aboutStyle,
 .hero-terminal-nav .contactStyle,

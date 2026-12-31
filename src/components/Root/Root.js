@@ -24,6 +24,7 @@ class Root extends React.Component {
       showBackToTop: false,
       certs: null,
       firstLoad: true,
+      isDesktopNavSticky: false,
       tags: null,
       selectedTag: "all",
       matches: window.matchMedia("(min-width: 480px)").matches,
@@ -33,6 +34,8 @@ class Root extends React.Component {
     this.setState({ loaded: true });
     this.fetchData();
     document.addEventListener("scroll", this.handleScroll);
+    window.addEventListener("resize", this.handleScroll);
+    this.handleScroll();
     const loadState = localStorage.getItem("loadState") === "true";
     this.setState({ firstLoad: loadState });
     const handler = (e) => this.setState({ matches: e.matches });
@@ -41,12 +44,20 @@ class Root extends React.Component {
 
   componentWillUnmount() {
     document.removeEventListener("scroll", this.handleScroll);
+    window.removeEventListener("resize", this.handleScroll);
   }
 
   handleScroll = () => {
     const showBackToTop = window.scrollY > window.innerHeight * 0.5;
-    if (showBackToTop !== this.state.showBackToTop) {
-      this.setState({ showBackToTop });
+    const isDesktopNavSticky =
+      window.innerWidth > 700 &&
+      window.scrollY >= window.innerHeight * 0.22;
+
+    if (
+      showBackToTop !== this.state.showBackToTop ||
+      isDesktopNavSticky !== this.state.isDesktopNavSticky
+    ) {
+      this.setState({ showBackToTop, isDesktopNavSticky });
     }
   };
 
@@ -131,7 +142,11 @@ class Root extends React.Component {
       return (
         <div id="rootmain">
           <div className="hero-stage">
-          <div className="hero-terminal-shell">
+          <div
+            className={`hero-terminal-shell${
+              this.state.isDesktopNavSticky ? " hero-terminal-shell-fixed" : ""
+            }`}
+          >
           <div className="hero-bottom-row">
             <h1 id="title" className="hero-title">
               Hi, I'm Frank Lenoci

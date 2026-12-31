@@ -13,9 +13,8 @@ function About() {
             <span aria-hidden="true">[ FILE ]</span>
           </div>
           <p className="about-copy-panel">
-            Hello! I'm Frank, and I'm a graduate of DePaul University with a
-            Bachelor's of Science degree in Computer Science. Currently, I am
-            working at{" "}
+            Hi, I'm Frank. I graduated from DePaul University with a Bachelor
+            of Science in Computer Science. I currently work at{" "}
             <a
               className="highmetric_link"
               href="https://www.servicenow.com/"
@@ -23,14 +22,13 @@ function About() {
               rel="noopener noreferrer"
             >
               ServiceNow
-            </a>{" "}
-            as a software engineer specializing in ServiceNow. I have five years
-            of experience working on different software projects using various
-            tech stacks. I am passionate about developing and creating things,
-            whether that be software related or something more artistic like
-            music or drawing. This page showcases some of that work. If you
-            would like to contact me, my information is located at the bottom of
-            the page.
+            </a>
+            , where I specialize in ServiceNow development. Over the past five
+            years, I've worked on a range of software projects using different
+            technologies. I enjoy creating things, whether that's through
+            software or creative pursuits like music and drawing. This site
+            showcases some of my work. If you'd like to get in touch, you'll
+            find my contact information at the bottom of the page.
           </p>
         </section>
       </div>
