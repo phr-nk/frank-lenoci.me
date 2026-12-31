@@ -4,6 +4,78 @@ body {
   background-color: black;
 }
 
+body::before,
+body::after {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  pointer-events: none;
+  content: "";
+}
+
+body::before {
+  background:
+    radial-gradient(ellipse at center, rgba(0, 255, 170, 0.075), transparent 78%),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(150, 255, 220, 0.14) 0,
+      rgba(150, 255, 220, 0.14) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+}
+
+body::after {
+  z-index: 10001;
+  box-shadow: inset 0 0 12vw rgba(0, 0, 0, 0.42);
+}
+
+#root::before {
+  position: fixed;
+  inset: 0;
+  z-index: 10002;
+  box-shadow:
+    inset 0 0 7vw rgba(75, 255, 195, 0.09),
+    inset 0 0 2vw rgba(140, 255, 225, 0.06);
+  content: "";
+  pointer-events: none;
+}
+
+#root::after {
+  position: fixed;
+  inset: 0;
+  z-index: 10003;
+  background: linear-gradient(
+    to bottom,
+    transparent 0,
+    rgba(100, 255, 210, 0.008) 49%,
+    rgba(100, 255, 210, 0.025) 49.7%,
+    rgba(180, 255, 235, 0.07) 50%,
+    rgba(100, 255, 210, 0.025) 50.3%,
+    transparent 51%,
+    transparent 100%
+  );
+  content: "";
+  pointer-events: none;
+  animation: crt-distortion-sweep 9s linear infinite;
+}
+
+@keyframes crt-distortion-sweep {
+  0% {
+    transform: translate3d(0, -100%, 0);
+  }
+  100% {
+    transform: translate3d(0, 100%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root::after {
+    animation: none;
+    opacity: 0.35;
+  }
+}
+
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New",
     monospace;

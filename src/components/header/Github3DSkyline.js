@@ -4,11 +4,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass";
-import { GlitchPass } from "three/examples/jsm/postprocessing/GlitchPass";
-import { DotScreenPass } from "three/examples/jsm/postprocessing/DotScreenPass";
 import { OutlinePass } from "three/examples/jsm/postprocessing/OutlinePass";
 import { LuminosityShader } from "three/examples/jsm/shaders/LuminosityShader.js";
-import { HalftonePass } from "three/examples/jsm/postprocessing/HalftonePass.js";
 import { SobelOperatorShader } from "three/examples/jsm/shaders/SobelOperatorShader.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass";
 import { AfterimagePass } from "three/examples/jsm/postprocessing/AfterimagePass";
@@ -21,12 +18,8 @@ class ThreeDScene extends React.Component {
   // Create Scene + Camera
   componentDidMount() {
     const mainScene = new THREE.Scene();
-    const FONT_MAP_SIZE = new THREE.Vector2(48, 48);
-    const FONT_CHAR_SIZE = new THREE.Vector2(4, 4);
-    const DEFAULT_LAYER = 0;
     const OCCLUSION_LAYER = 1;
 
-    var invert = true;
     var isRendering;
     var animationFrame;
 
@@ -233,20 +226,6 @@ class ThreeDScene extends React.Component {
     tFont.minFilter = THREE.NearestFilter;
     tFont.magFilter = THREE.NearestFilter;
 
-    function getLowResSize() {
-      const charCountPrecise = [
-        window.innerWidth / FONT_CHAR_SIZE.x,
-        window.innerHeight / FONT_CHAR_SIZE.y,
-      ];
-
-      const charCountCeil = charCountPrecise.map(Math.ceil);
-
-      return {
-        charCountPrecise,
-        charCountCeil,
-      };
-    }
-
     //Animations:
 
     // Mouse Move
@@ -255,7 +234,7 @@ class ThreeDScene extends React.Component {
       modelContainer.rotation.y =
         2 * ((e.clientX / window.innerWidth) * 0.7 - 0.4);
     }
-    if (this.props.animation == "follow") {
+    if (this.props.animation === "follow") {
       this.mount.addEventListener("mousemove", mousemove);
     }
 
@@ -274,34 +253,10 @@ class ThreeDScene extends React.Component {
     sobelPass.uniforms["resolution"].value.y =
       window.innerHeight * window.devicePixelRatio;
     composer.addPass(sobelPass);
-    const params = {
-      shape: 1,
-      radius: 4,
-      rotateR: Math.PI / 12,
-      rotateB: (Math.PI / 12) * 2,
-      rotateG: (Math.PI / 12) * 3,
-      scatter: 0,
-      blending: 1,
-      blendingMode: 1,
-      greyscale: false,
-      disable: false,
-    };
-    const halftonePass = new HalftonePass(
-      window.innerWidth,
-      window.innerHeight,
-      params
-    );
-    //composer.addPass(halftonePass);
-    if (this.props.shaders == true) {
+    if (this.props.shaders === true) {
       const afterimagePass = new AfterimagePass();
       afterimagePass.uniforms["damp"].value = 0.85;
       composer.addPass(afterimagePass);
-
-      const glitchPass = new GlitchPass();
-      //composer.addPass(glitchPass);
-
-      const dotPass = new DotScreenPass();
-      //composer.addPass(dotPass);
 
       const outlinePass = new OutlinePass(
         new THREE.Vector2(window.innerWidth, window.innerHeight),

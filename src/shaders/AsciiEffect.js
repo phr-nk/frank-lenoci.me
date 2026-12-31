@@ -143,7 +143,8 @@ var AsciiEffect = function ( renderer, charSet, options ) {
 
 		case "low" : 	fResolution = 0.25; break;
 		case "medium" : fResolution = 0.5; break;
-		case "high" : 	fResolution = 1; break;
+		case "high" : fResolution = 1; break;
+		default : break;
 
 	}
 
@@ -158,7 +159,7 @@ var AsciiEffect = function ( renderer, charSet, options ) {
 
 	var fLetterSpacing = 0;
 
-	if ( strResolution == "low" ) {
+	if ( strResolution === "low" ) {
 
 		switch ( iScale ) {
 
@@ -167,12 +168,13 @@ var AsciiEffect = function ( renderer, charSet, options ) {
 			case 3 : fLetterSpacing = - 2.1; break;
 			case 4 : fLetterSpacing = - 3.1; break;
 			case 5 : fLetterSpacing = - 4.15; break;
+			default : break;
 
 		}
 
 	}
 
-	if ( strResolution == "medium" ) {
+	if ( strResolution === "medium" ) {
 
 		switch ( iScale ) {
 
@@ -181,12 +183,13 @@ var AsciiEffect = function ( renderer, charSet, options ) {
 			case 3 : fLetterSpacing = - 1.04; break;
 			case 4 :
 			case 5 : fLetterSpacing = - 2.1; break;
+			default : break;
 
 		}
 
 	}
 
-	if ( strResolution == "high" ) {
+	if ( strResolution === "high" ) {
 
 		switch ( iScale ) {
 
@@ -195,6 +198,7 @@ var AsciiEffect = function ( renderer, charSet, options ) {
 			case 3 :
 			case 4 :
 			case 5 : fLetterSpacing = - 1; break;
+			default : break;
 
 		}
 
@@ -234,7 +238,7 @@ var AsciiEffect = function ( renderer, charSet, options ) {
 				fBrightness = ( 0.3 * iRed + 0.59 * iGreen + 0.11 * iBlue ) / 255;
 				// fBrightness = (0.3*iRed + 0.5*iGreen + 0.3*iBlue) / 255;
 
-				if ( iAlpha == 0 ) {
+				if ( iAlpha === 0 ) {
 
 					// should calculate alpha instead, but quick hack :)
 					//fBrightness *= (iAlpha / 255);
@@ -256,7 +260,7 @@ var AsciiEffect = function ( renderer, charSet, options ) {
 
 				var strThisChar = aCharList[ iCharIdx ];
 
-				if ( strThisChar === undefined || strThisChar == " " )
+				if ( strThisChar === undefined || strThisChar === " " )
 					strThisChar = "&nbsp;";
 
 				if ( bColor ) {

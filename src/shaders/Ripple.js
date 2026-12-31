@@ -1,6 +1,6 @@
 import { Vector2 } from "three";
 
-export default () => ({
+const RippleShader = () => ({
   uniforms: {
     tDiffuse: { value: null },
     tRipple: { value: null },
@@ -36,3 +36,5 @@ export default () => ({
     }
   `,
 });
+
+export default RippleShader;

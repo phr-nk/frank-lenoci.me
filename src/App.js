@@ -1,17 +1,12 @@
 // App.js
 
-import React, { useState } from "react";
+import React from "react";
 import { HashRouter as Router, Route, Switch } from "react-router-dom";
 import Root from "./components/Root/Root";
 import ProjectPage from "./components/Project/ProjectPage";
 import my404 from "./components/404/404";
-class App extends React.Component {
-  constructor(props) {
-    super(props);
-  }
-
-  render() {
-    return (
+function App() {
+  return (
       <section className="App">
         <Router>
           <Switch>
@@ -25,8 +20,7 @@ class App extends React.Component {
           </Switch>
         </Router>
       </section>
-    );
-  }
+  );
 }
 
 export default App;

@@ -37,7 +37,7 @@ export default () => ({
       float a = color.a;
       float illuminationDecay = 1.0;
       for(int i=0; i < MAX_SAMPLES; i++) {
-        if(i == samples) {
+        if(i === samples) {
           break;
         }
         texCoord -= deltaTextCoord;

@@ -4,37 +4,44 @@ import "./Certification.css";
 class Certification extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { open: false, symbol: "+" };
-    this.handleClick = this.handleClick.bind(this);
+    this.state = { open: false };
   }
-  handleClick = (event) => {
-    this.setState({ open: !this.state.open });
-    this.state.symbol === "+"
-      ? this.setState({ symbol: "-" })
-      : this.setState({ symbol: "+" });
+  handleClick = () => {
+    this.setState((state) => ({ open: !state.open }));
   };
   render() {
     return (
-      <div className="cert-card">
+      <article className="cert-card">
         <div className="cert-text">
-          <div className="cert-title">{this.props.name}</div>
+          <h2 className="cert-title">{this.props.name}</h2>
           <div className="cert-subtitle">
-            <div>Organization: {this.props.org}</div>
-            <div>Issue Date: {this.props.issue_date}</div>
-            <br />
-            <div onClick={this.handleClick} className="cert-colapse">
-              {this.state.symbol}
+            <div>
+              <strong>ISSUER:</strong> {this.props.org}
             </div>
+            <div>
+              <strong>ISSUED:</strong> {this.props.issue_date}
+            </div>
+            <button
+              type="button"
+              onClick={this.handleClick}
+              className="cert-toggle"
+              aria-expanded={this.state.open}
+            >
+              {this.state.open
+                ? "[ HIDE CREDENTIAL - ]"
+                : "[ VIEW CREDENTIAL + ]"}
+            </button>
           </div>
         </div>
-        {this.state.open ? (
+        {this.state.open && this.props.picture ? (
           <img
-            alt="certification"
+            alt={`${this.props.name} credential`}
             className="cert-image"
             src={this.props.picture}
-          ></img>
+            loading="lazy"
+          />
         ) : null}
-      </div>
+      </article>
     );
   }
 }

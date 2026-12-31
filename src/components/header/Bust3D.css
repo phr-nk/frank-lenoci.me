@@ -1,0 +1,107 @@
+.bust3d-widget {
+  position: relative;
+  width: 100%;
+}
+
+.bust3d-canvas {
+  position: relative;
+  z-index: 0;
+  touch-action: none;
+}
+
+.bust3d-canvas canvas {
+  display: block;
+}
+
+.bust3d-mode-panel {
+  position: absolute;
+  z-index: 2;
+  bottom: 1.5rem;
+  left: 1.5rem;
+  max-width: min(24rem, calc(100% - 3rem));
+  padding: 0.6rem 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  background: rgba(0, 0, 0, 0.85);
+  color: #fff;
+  font-family: "Courier New", Courier, monospace;
+  text-align: left;
+}
+
+.bust3d-panel-toggle {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid #fff;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-transform: uppercase;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.bust3d-panel-toggle:hover,
+.bust3d-panel-toggle:focus-visible {
+  outline: none;
+  background: #fff;
+  color: #000;
+}
+
+.bust3d-mode-options {
+  margin-top: 0.5rem;
+}
+
+.bust3d-mode-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.bust3d-mode-buttons button,
+.bust3d-rotation-toggle {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid #fff;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-transform: uppercase;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.bust3d-mode-buttons button:hover,
+.bust3d-mode-buttons button:focus-visible,
+.bust3d-mode-buttons .bust3d-mode-active,
+.bust3d-rotation-toggle:hover,
+.bust3d-rotation-toggle:focus-visible {
+  outline: none;
+  background: #fff;
+  color: #000;
+}
+
+.bust3d-rotation-toggle {
+  margin-top: 0.5rem;
+}
+
+.bust3d-mode-panel p {
+  margin: 0.45rem 0 0;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 480px) {
+  .bust3d-mode-panel {
+    top: 64vh;
+    bottom: auto;
+    left: 1rem;
+    max-width: calc(100% - 2rem);
+    padding: 0.5rem;
+    z-index: 12;
+  }
+
+  .bust3d-mode-buttons {
+    gap: 0.35rem;
+  }
+
+  .bust3d-mode-buttons button,
+  .bust3d-rotation-toggle {
+    padding: 0.35rem 0.6rem;
+  }
+}

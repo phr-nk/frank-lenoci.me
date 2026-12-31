@@ -1,16 +1,13 @@
 import React, { useState, useEffect } from "react";
 import "./CurrentSong.css";
-import { Buffer } from "buffer";
-const querystring = require("query-string");
 
 const client_id = process.env.REACT_APP_CLIENT_ID;
 const client_secret = process.env.REACT_APP_CLIENT_SECRET;
-const refresh_token = process.env.REACT_APP_REFESH_TOKEN;
+const refresh_token = process.env.REACT_APP_REFRESH_TOKEN;
 
-var basic = Buffer.from(`${client_id}:${client_secret}`).toString("base64");
+const basic = btoa(`${client_id}:${client_secret}`);
 const NOW_PLAYING_ENDPOINT = `https://api.spotify.com/v1/me/player/currently-playing`;
 const RECENT_PLAYED_ENDPOINT = `https://api.spotify.com/v1/me/player/recently-played`;
-const ARTIST_GENRE_ENDPOINT = `https://api.spotify.com/v1/artists/`;
 const TRACK_ENDPOINT = `https://api.spotify.com/v1/tracks/`;
 const TOKEN_ENDPOINT = `https://accounts.spotify.com/api/token`;
 
@@ -24,10 +21,10 @@ const getAccessToken = async () => {
       Authorization: `Basic ${basic}`,
       "Content-Type": "application/x-www-form-urlencoded",
     },
-    body: querystring.stringify({
+    body: new URLSearchParams({
       grant_type: "refresh_token",
       refresh_token,
-    }),
+    }).toString(),
   });
 
   return response.json();
@@ -66,7 +63,6 @@ function CurrentSong() {
   const [song, setSong] = useState("");
   const [artist, setArtist] = useState("");
   const [image, setImage] = useState("");
-  const [ID, setID] = useState("");
   const [link, setLink] = useState("");
   // Similar to componen tDidMount and componentDidUpdate:
   useEffect(() => {
@@ -86,7 +82,6 @@ function CurrentSong() {
       .then((data) => {
         setSong(data.items[0].track.name);
         setArtist(data.items[0].track.artists[0].name);
-        setID(data.items[0].track.id);
         setLink(data.items[0].track.external_urls.spotify);
         setImage(data.items[0].track.album.images[0].url);
       })
@@ -103,9 +98,17 @@ function CurrentSong() {
             <b>Here's what I am listening to: </b>
           </span>
           <br></br>
-          <img className="song-image" src={image}></img>
+          <img
+            className="song-image"
+            src={image}
+            alt={`${song} by ${artist}`}
+          />
           <a target="_blank" rel="noreferrer" href={link}>
-            <img className="song-play-button" src={play_button}></img>
+            <img
+              className="song-play-button"
+              src={play_button}
+              alt="Open track on Spotify"
+            />
           </a>
           <div className="song-text">
             <b>{song}</b>
@@ -115,9 +118,9 @@ function CurrentSong() {
       ) : (
         <p className="song-content">
           <span className="song-intro-text">
-            <b>Here's what I am listening to: </b>
+            <b>Here's what I am listening to:</b>
           </span>
-          No song playing
+          <p>No song playing</p>
         </p>
       )}
     </div>

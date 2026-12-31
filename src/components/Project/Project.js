@@ -4,8 +4,35 @@ import "./Project.css";
 class Project extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { open: false, symbol: "+" };
+    this.state = { open: false, symbol: "+", hasEnteredView: false };
+    this.cardRef = React.createRef();
+    this.observer = null;
     this.handleClick = this.handleClick.bind(this);
+  }
+
+  componentDidMount() {
+    if (!("IntersectionObserver" in window)) {
+      this.setState({ hasEnteredView: true });
+      return;
+    }
+
+    this.observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          this.setState({ hasEnteredView: true });
+          this.observer.disconnect();
+          this.observer = null;
+        }
+      },
+      { threshold: 0.15 }
+    );
+    this.observer.observe(this.cardRef.current);
+  }
+
+  componentWillUnmount() {
+    if (this.observer) {
+      this.observer.disconnect();
+    }
   }
 
   handleClick = (event) => {
@@ -17,7 +44,20 @@ class Project extends React.Component {
   handleLinkClick() {}
   render() {
     return (
-      <div className="project-card">
+      <div
+        ref={this.cardRef}
+        className={`project-card${
+          this.state.hasEnteredView ? " project-card-loaded" : ""
+        }`}
+      >
+        {this.state.hasEnteredView && (
+          <div className="project-card-loader" aria-hidden="true">
+            <span>LOADING FILE...</span>
+            <div className="project-card-load-track">
+              <div className="project-card-load-progress" />
+            </div>
+          </div>
+        )}
         <Link to={`/projects/${this.props.id}`} onClick={this.handleLinkClick}>
           {" "}
           <img
