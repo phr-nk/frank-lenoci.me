@@ -24,8 +24,8 @@
   },
   "scripts": {
     "predeploy": "npm run build",
-    "start": "react-scripts start",
-    "start:frontend": "react-scripts start",
+    "start": "serve -s build",
+    "dev": "react-scripts start",
     "test:server": "node --test server/app.test.js",
     "deploy": "gh-pages -d build",
     "build": "react-scripts build",
