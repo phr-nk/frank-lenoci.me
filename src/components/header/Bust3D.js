@@ -109,6 +109,9 @@ class ThreeDScene extends React.Component {
     const meshSnapshots = new Map();
     const crackEffects = [];
     let meltAge = null;
+    const meltTravelDuration = 4.5;
+    const meltDurationPerVertex = 2.8;
+    const meltResetDelay = 3000;
 
     loader.load(
       "./" + this.props.object,
@@ -623,6 +626,7 @@ class ThreeDScene extends React.Component {
         return;
       }
 
+      let meltAnimationDuration = 0;
       meltOrigins.forEach(
         ({
           snapshot,
@@ -637,10 +641,44 @@ class ThreeDScene extends React.Component {
           snapshot.meltStartHeight = startHeight;
           snapshot.meltMinHeight = minHeight;
           snapshot.meltMaxHeight = maxHeight;
+
+          const height = Math.max(maxHeight - minHeight, 0.001);
+          for (let i = 0; i < snapshot.positions.length; i += 3) {
+            const x = snapshot.positions[i];
+            const y = snapshot.positions[i + 1];
+            const z = snapshot.positions[i + 2];
+            const vertexHeight =
+              x * localUp.x + y * localUp.y + z * localUp.z;
+            const vertexMeltStart = Math.max(
+              0,
+              ((startHeight - vertexHeight) / height) * meltTravelDuration
+            );
+            const deltaX = x - localPoint.x;
+            const deltaY = y - localPoint.y;
+            const deltaZ = z - localPoint.z;
+            const verticalOffset =
+              deltaX * localUp.x +
+              deltaY * localUp.y +
+              deltaZ * localUp.z;
+            const horizontalDistance = Math.sqrt(
+              Math.max(
+                0,
+                deltaX * deltaX +
+                  deltaY * deltaY +
+                  deltaZ * deltaZ -
+                  verticalOffset * verticalOffset
+              )
+            );
+            const radialDelay = (horizontalDistance / height) * 1.2;
+            meltAnimationDuration = Math.max(
+              meltAnimationDuration,
+              vertexMeltStart + radialDelay + meltDurationPerVertex
+            );
+          }
         }
       );
       meltAge = 0;
-      scheduleRestore(10000);
+      scheduleRestore(meltAnimationDuration * 1000 + meltResetDelay);
     }
 
     function updateMeltEffect(delta) {
@@ -649,8 +687,6 @@ class ThreeDScene extends React.Component {
       }
 
       meltAge += delta;
-      const meltTravelDuration = 4.5;
-      const meltDurationPerVertex = 2.8;
       meshSnapshots.forEach((snapshot) => {
         if (
           !snapshot.meltAxis ||
@@ -703,11 +739,12 @@ class ThreeDScene extends React.Component {
           const meltAmount =
             vertexProgress * vertexProgress * (3 - 2 * vertexProgress);
           const wobble =
-            Math.sin(meltAge * 8 + x * 5 + z * 4) *
+            Math.sin(meltAge * 5 + x * 5 + z * 4) *
             height *
-            0.035 *
-            meltAmount;
-          const spread = 0.2 * meltAmount;
+            0.01 *
+            meltAmount *
+            (1 - meltAmount);
+          const spread = 0.08 * meltAmount;
           const fromCenter = new THREE.Vector3(
             x - localCenter.x,
             y - localCenter.y,
@@ -893,7 +930,7 @@ class ThreeDScene extends React.Component {
       renderRipples(delta);
       updateMeltEffect(delta);
       updateCrackEffects(delta);
-      if (!thisScene.rotationPaused) {
+      if (!thisScene.rotationPaused && meltAge === null) {
         rotationTime += delta;
         const leftLimit = -0.55;
         const rightLimit = 0.25;
@@ -1016,23 +1053,29 @@ class ThreeDScene extends React.Component {
       click: "Click the model to create ripples.",
       grab: "Drag the model to pull and deform it.",
       crack: "Press or drag to chip the model with impact.",
-      melt: "Click the model to watch it melt and reset.",
+      melt: "Click the model to melt it. It resets 3 seconds after melting.",
     };
 
     return (
       <div className="bust3d-widget">
         <div className="bust3d-canvas" ref={(ref) => (this.mount = ref)} />
         <div className="bust3d-mode-panel">
-          <button
-            type="button"
-            className="bust3d-panel-toggle"
-            aria-expanded={this.state.isModePanelOpen}
-            onClick={() =>
-              this.setState({ isModePanelOpen: !this.state.isModePanelOpen })
-            }
-          >
-            {this.state.isModePanelOpen ? "Hide modes −" : "Show modes +"}
-          </button>
+          <div className="bust3d-panel-header">
+            <span>BUST3D.EXE</span>
+            <span className="bust3d-panel-tag" aria-hidden="true">
+              [ INPUT ]
+            </span>
+            <button
+              type="button"
+              className="bust3d-panel-toggle"
+              aria-expanded={this.state.isModePanelOpen}
+              onClick={() =>
+                this.setState({ isModePanelOpen: !this.state.isModePanelOpen })
+              }
+            >
+              {this.state.isModePanelOpen ? "[ − ]" : "[ + ]"}
+            </button>
+          </div>
           {this.state.isModePanelOpen && (
             <div className="bust3d-mode-options">
               <div
@@ -1067,6 +1110,7 @@ class ThreeDScene extends React.Component {
               <p aria-live="polite">
                 {descriptions[this.state.mode]}{" "}
                 {this.state.mode !== "click" &&
+                  this.state.mode !== "melt" &&
                   "Changes reset after 3 seconds of inactivity."}
               </p>
             </div>

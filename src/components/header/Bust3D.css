@@ -18,72 +18,93 @@
   z-index: 2;
   bottom: 1.5rem;
   left: 1.5rem;
-  max-width: min(24rem, calc(100% - 3rem));
-  padding: 0.6rem 0.85rem;
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  background: rgba(0, 0, 0, 0.85);
+  max-width: min(26rem, calc(100% - 3rem));
+  border: 1px solid rgba(150, 255, 220, 0.72);
+  outline: 1px solid rgba(141, 255, 220, 0.2);
+  outline-offset: -5px;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(141, 255, 220, 0.025) 0,
+      rgba(141, 255, 220, 0.025) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    rgba(0, 0, 0, 0.94);
   color: #fff;
   font-family: "Courier New", Courier, monospace;
   text-align: left;
 }
 
-.bust3d-panel-toggle {
-  padding: 0.35rem 0.75rem;
-  border: 1px solid #fff;
-  background: transparent;
-  color: inherit;
+.bust3d-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 0.65rem;
+  border-bottom: 1px solid rgba(170, 255, 223, 0.65);
+  background: rgba(170, 255, 223, 0.1);
+  color: #aaffdf;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+}
+
+.bust3d-panel-tag {
+  margin-left: auto;
+  font-size: 0.68rem;
+}
+
+.bust3d-panel-toggle,
+.bust3d-mode-buttons button,
+.bust3d-rotation-toggle {
+  padding: 0.35rem 0.65rem;
+  border: 1px solid rgba(150, 255, 220, 0.6);
+  border-radius: 0;
+  background: #000;
+  color: #fff;
   cursor: pointer;
   font: inherit;
   text-transform: uppercase;
   transition: background-color 150ms ease, color 150ms ease;
+}
+
+.bust3d-panel-toggle {
+  padding: 0.2rem 0.4rem;
+  color: #aaffdf;
 }
 
 .bust3d-panel-toggle:hover,
-.bust3d-panel-toggle:focus-visible {
-  outline: none;
-  background: #fff;
-  color: #000;
-}
-
-.bust3d-mode-options {
-  margin-top: 0.5rem;
-}
-
-.bust3d-mode-buttons {
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-.bust3d-mode-buttons button,
-.bust3d-rotation-toggle {
-  padding: 0.35rem 0.75rem;
-  border: 1px solid #fff;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-  text-transform: uppercase;
-  transition: background-color 150ms ease, color 150ms ease;
-}
-
+.bust3d-panel-toggle:focus-visible,
 .bust3d-mode-buttons button:hover,
 .bust3d-mode-buttons button:focus-visible,
 .bust3d-mode-buttons .bust3d-mode-active,
 .bust3d-rotation-toggle:hover,
 .bust3d-rotation-toggle:focus-visible {
   outline: none;
-  background: #fff;
+  background: #aaffdf;
   color: #000;
 }
 
+.bust3d-mode-options {
+  padding: 0.6rem 0.7rem 0.7rem;
+}
+
+.bust3d-mode-buttons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
 .bust3d-rotation-toggle {
-  margin-top: 0.5rem;
+  margin-top: 0.55rem;
 }
 
 .bust3d-mode-panel p {
-  margin: 0.45rem 0 0;
+  max-width: 38ch;
+  margin: 0.55rem 0 0;
+  color: rgba(255, 255, 255, 0.85);
   font-size: 0.75rem;
+  line-height: 1.5;
 }
 
 @media (max-width: 480px) {
@@ -92,8 +113,11 @@
     bottom: auto;
     left: 1rem;
     max-width: calc(100% - 2rem);
-    padding: 0.5rem;
     z-index: 12;
+  }
+
+  .bust3d-mode-options {
+    padding: 0.5rem;
   }
 
   .bust3d-mode-buttons {
@@ -102,6 +126,15 @@
 
   .bust3d-mode-buttons button,
   .bust3d-rotation-toggle {
-    padding: 0.35rem 0.6rem;
+    padding: 0.35rem 0.55rem;
+    font-size: 0.82rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bust3d-panel-toggle,
+  .bust3d-mode-buttons button,
+  .bust3d-rotation-toggle {
+    transition: none;
   }
 }

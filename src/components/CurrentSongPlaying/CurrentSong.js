@@ -92,36 +92,43 @@ function CurrentSong() {
 
   return (
     <div className="song-box">
+      <div className="song-terminal-bar">
+        <span>NOW_PLAYING.DAT</span>
+        <span aria-hidden="true">[ SPOTIFY ]</span>
+      </div>
       {song ? (
-        <p className="song-content">
-          <span className="song-intro-text">
-            <b>Here's what I am listening to: </b>
-          </span>
-          <br></br>
-          <img
-            className="song-image"
-            src={image}
-            alt={`${song} by ${artist}`}
-          />
-          <a target="_blank" rel="noreferrer" href={link}>
+        <div className="song-content">
+          <div className="song-intro-text">CURRENT TRACK</div>
+          <div className="song-track">
             <img
-              className="song-play-button"
-              src={play_button}
-              alt="Open track on Spotify"
+              className="song-image"
+              src={image}
+              alt={`${song} by ${artist}`}
             />
-          </a>
-          <div className="song-text">
-            <b>{song}</b>
-            <span className="song-name-text">{artist}</span>
+            <div className="song-text">
+              <b>{song}</b>
+              <span className="song-name-text">{artist}</span>
+            </div>
+            <a
+              className="song-open-link"
+              target="_blank"
+              rel="noreferrer"
+              href={link}
+              aria-label={`Open ${song} by ${artist} on Spotify`}
+            >
+              <img
+                className="song-play-button"
+                src={play_button}
+                alt=""
+              />
+            </a>
           </div>
-        </p>
+        </div>
       ) : (
-        <p className="song-content">
-          <span className="song-intro-text">
-            <b>Here's what I am listening to:</b>
-          </span>
-          <p>No song playing</p>
-        </p>
+        <div className="song-content">
+          <div className="song-intro-text">CURRENT TRACK</div>
+          <p className="song-empty">No recently played track available.</p>
+        </div>
       )}
     </div>
   );
