@@ -15,21 +15,13 @@ var codeIcon = require("../../assets/icons/code-64.png");
 
 var default_picture = require("../../assets/binary.jpg");
 
-function vh(v) {
-  var h = Math.max(
-    document.documentElement.clientHeight,
-    window.innerHeight || 0
-  );
-  return (v * h) / 100;
-}
 class Root extends React.Component {
   constructor(props) {
     super(props);
     this.state = {
       projects: null,
       fullProjectList: null,
-      isSticky: false,
-      returnText: " ",
+      showBackToTop: false,
       certs: null,
       firstLoad: true,
       tags: null,
@@ -52,12 +44,9 @@ class Root extends React.Component {
   }
 
   handleScroll = () => {
-    const isSticky = window.scrollY > window.innerHeight * 0.5;
-    const returnText =
-      window.scrollY > window.outerHeight - vh(25) ? "  +  " : "  ";
-
-    if (isSticky !== this.state.isSticky || returnText !== this.state.returnText) {
-      this.setState({ isSticky, returnText });
+    const showBackToTop = window.scrollY > window.innerHeight * 0.5;
+    if (showBackToTop !== this.state.showBackToTop) {
+      this.setState({ showBackToTop });
     }
   };
 
@@ -142,6 +131,12 @@ class Root extends React.Component {
       return (
         <div id="rootmain">
           <div className="hero-stage">
+          <div className="hero-terminal-shell">
+          <div className="hero-bottom-row">
+            <h1 id="title" className="hero-title">
+              Hi, I'm Frank Lenoci
+            </h1>
+          </div>
           <nav className="hero-terminal-nav" aria-label="Main navigation">
             <button
               type="button"
@@ -196,6 +191,7 @@ class Root extends React.Component {
               Contact
             </button>
           </nav>
+          </div>
           <section className="threescene">
             {" "}
             <Bust3D
@@ -216,17 +212,18 @@ class Root extends React.Component {
           ) : (
             <div></div>
           )}
-          <div className="hero-bottom-row">
-            <h1
-              onClick={this.scrollTop}
-              id="title"
-              className={`hero-title${this.state.isSticky ? " hero-title-sticky" : ""}`}
-            >
-              Hi, I'm Frank Lenoci {this.state.returnText}
-            </h1>
-          </div>
           <CurrentSong />
           </div>
+          {this.state.showBackToTop && (
+            <button
+              type="button"
+              className="back-to-top"
+              onClick={this.scrollTop}
+              aria-label="Scroll back to top"
+            >
+              ↑ TOP
+            </button>
+          )}
           <Fade bottom>
             <div
               ref={(section) => {
