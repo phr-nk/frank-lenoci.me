@@ -107,10 +107,10 @@
   line-height: 1.5;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 700px) {
   .bust3d-mode-panel {
-    top: 64vh;
-    bottom: auto;
+    top: auto;
+    bottom: 10.5rem;
     left: 1rem;
     max-width: calc(100% - 2rem);
     z-index: 12;
