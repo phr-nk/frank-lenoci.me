@@ -1079,60 +1079,69 @@ class ThreeDScene extends React.Component {
     return (
       <div className="bust3d-widget">
         <div className="bust3d-canvas" ref={(ref) => (this.mount = ref)} />
-        <div className="bust3d-mode-panel">
-          <div className="bust3d-panel-header">
-            <span>BUST3D.EXE</span>
-            <span className="bust3d-panel-tag" aria-hidden="true">
-              [ INPUT ]
-            </span>
-            <button
-              type="button"
-              className="bust3d-panel-toggle"
-              aria-expanded={this.state.isModePanelOpen}
-              onClick={this.toggleModePanel}
-            >
-              {this.state.isModePanelOpen ? "[ − ]" : "[ + ]"}
-            </button>
-          </div>
-          {this.state.isModePanelOpen && (
-            <div className="bust3d-mode-options">
-              <div
-                className="bust3d-mode-buttons"
-                role="group"
-                aria-label="3D model interaction mode"
-              >
-                {modes.map((mode) => (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    className={
-                      this.state.mode === mode.id ? "bust3d-mode-active" : ""
-                    }
-                    aria-pressed={this.state.mode === mode.id}
-                    onClick={() => this.handleModeChange(mode.id)}
-                  >
-                    {mode.label}
-                  </button>
-                ))}
-              </div>
+        <div className="bust3d-mobile-controls">
+          <button
+            type="button"
+            className="bust3d-scroll-down"
+            onClick={this.props.onScrollDown}
+          >
+            SCROLL DOWN ↓
+          </button>
+          <div className="bust3d-mode-panel">
+            <div className="bust3d-panel-header">
+              <span>FRANK_LENOCI.OBJ</span>
+              <span className="bust3d-panel-tag" aria-hidden="true">
+                [ INPUT ]
+              </span>
               <button
                 type="button"
-                className="bust3d-rotation-toggle"
-                aria-pressed={this.state.isRotationPaused}
-                onClick={this.toggleRotation}
+                className="bust3d-panel-toggle"
+                aria-expanded={this.state.isModePanelOpen}
+                onClick={this.toggleModePanel}
               >
-                {this.state.isRotationPaused
-                  ? "Resume rotation"
-                  : "Pause rotation"}
+                {this.state.isModePanelOpen ? "[ − ]" : "[ + ]"}
               </button>
-              <p aria-live="polite">
-                {descriptions[this.state.mode]}{" "}
-                {this.state.mode !== "click" &&
-                  this.state.mode !== "melt" &&
-                  "Changes reset after 3 seconds of inactivity."}
-              </p>
             </div>
-          )}
+            {this.state.isModePanelOpen && (
+              <div className="bust3d-mode-options">
+                <div
+                  className="bust3d-mode-buttons"
+                  role="group"
+                  aria-label="3D model interaction mode"
+                >
+                  {modes.map((mode) => (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      className={
+                        this.state.mode === mode.id ? "bust3d-mode-active" : ""
+                      }
+                      aria-pressed={this.state.mode === mode.id}
+                      onClick={() => this.handleModeChange(mode.id)}
+                    >
+                      {mode.label}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="bust3d-rotation-toggle"
+                  aria-pressed={this.state.isRotationPaused}
+                  onClick={this.toggleRotation}
+                >
+                  {this.state.isRotationPaused
+                    ? "Resume rotation"
+                    : "Pause rotation"}
+                </button>
+                <p aria-live="polite">
+                  {descriptions[this.state.mode]}{" "}
+                  {this.state.mode !== "click" &&
+                    this.state.mode !== "melt" &&
+                    "Changes reset after 3 seconds of inactivity."}
+                </p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     );

@@ -489,10 +489,6 @@
   box-shadow: -4px 4px 0 #aaffdf;
 }
 
-#rootmain .hero-scroll-down {
-  display: none;
-}
-
 #rootmain .hero-stage > .song-box {
   position: absolute;
   right: 1.5rem;
@@ -511,30 +507,6 @@
     position: relative;
     height: 92vh;
     height: 92svh;
-  }
-
-  #rootmain .hero-scroll-down {
-    position: absolute;
-    top: 52vh;
-    top: 52svh;
-    right: 1rem;
-    z-index: 13;
-    display: block;
-    padding: 0.55rem 0.7rem;
-    border: 1px solid rgba(150, 255, 220, 0.72);
-    background: rgba(0, 0, 0, 0.92);
-    color: #aaffdf;
-    cursor: pointer;
-    font-family: "Courier New", Courier, monospace;
-    font-size: 0.78rem;
-    letter-spacing: 0.04em;
-  }
-
-  #rootmain .hero-scroll-down:hover,
-  #rootmain .hero-scroll-down:focus-visible {
-    outline: none;
-    background: #aaffdf;
-    color: #000;
   }
 
   #rootmain .hero-bottom-row {
