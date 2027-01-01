@@ -25,6 +25,7 @@ class Root extends React.Component {
       certs: null,
       firstLoad: true,
       isDesktopNavSticky: false,
+      isSongPanelOpen: true,
       tags: null,
       selectedTag: "all",
       matches: window.matchMedia("(min-width: 480px)").matches,
@@ -63,6 +64,10 @@ class Root extends React.Component {
 
   scrollTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  handleSongPanelToggle = (isSongPanelOpen) => {
+    this.setState({ isSongPanelOpen });
   };
 
   fetchData = () => {
@@ -142,7 +147,11 @@ class Root extends React.Component {
     } else {
       return (
         <div id="rootmain">
-          <div className="hero-stage">
+          <div
+            className={`hero-stage${
+              this.state.isSongPanelOpen ? "" : " hero-song-panel-collapsed"
+            }`}
+          >
           <div
             className={`hero-terminal-shell${
               this.state.isDesktopNavSticky ? " hero-terminal-shell-fixed" : ""
@@ -214,20 +223,14 @@ class Root extends React.Component {
               object="reduced.glb"
               shaders={true}
               animation="follow"
-            />{" "}
-            <button
-              type="button"
-              className="hero-scroll-down"
-              onClick={() =>
+              onScrollDown={() =>
                 scrollToComponent(this.aboutRef, {
                   offset: 0,
                   align: "top",
                   duration: 1000,
                 })
               }
-            >
-              SCROLL DOWN ↓
-            </button>
+            />{" "}
           </section>
           {this.state.firstLoad === true ? (
             <div className="introSlide">
@@ -241,7 +244,7 @@ class Root extends React.Component {
           ) : (
             <div></div>
           )}
-          <CurrentSong />
+          <CurrentSong onExpandedChange={this.handleSongPanelToggle} />
           </div>
           {this.state.showBackToTop && (
             <button

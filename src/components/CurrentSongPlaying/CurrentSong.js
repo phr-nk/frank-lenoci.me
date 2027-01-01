@@ -59,11 +59,19 @@ export const getArtistGenre = async (id) => {
   });
 };
 
-function CurrentSong() {
+function CurrentSong(props) {
   const [song, setSong] = useState("");
   const [artist, setArtist] = useState("");
   const [image, setImage] = useState("");
   const [link, setLink] = useState("");
+  const [isExpanded, setIsExpanded] = useState(true);
+  const togglePanel = () => {
+    const expanded = !isExpanded;
+    setIsExpanded(expanded);
+    if (props.onExpandedChange) {
+      props.onExpandedChange(expanded);
+    }
+  };
   // Similar to componen tDidMount and componentDidUpdate:
   useEffect(() => {
     // Update the document title using the browser API
@@ -94,10 +102,26 @@ function CurrentSong() {
     <div className="song-box">
       <div className="song-terminal-bar">
         <span>NOW_PLAYING.DAT</span>
-        <span aria-hidden="true">[ SPOTIFY ]</span>
+        <div className="song-terminal-controls">
+          <span aria-hidden="true">[ SPOTIFY ]</span>
+          <button
+            type="button"
+            className="song-panel-toggle"
+            aria-expanded={isExpanded}
+            aria-controls="song-panel-content"
+            aria-label={`${isExpanded ? "Collapse" : "Expand"} current song panel`}
+            onClick={togglePanel}
+          >
+            {isExpanded ? "[ − ]" : "[ + ]"}
+          </button>
+        </div>
       </div>
       {song ? (
-        <div className="song-content">
+        <div
+          id="song-panel-content"
+          className="song-content"
+          hidden={!isExpanded}
+        >
           <div className="song-intro-text">CURRENT TRACK</div>
           <div className="song-track">
             <img
@@ -125,7 +149,11 @@ function CurrentSong() {
           </div>
         </div>
       ) : (
-        <div className="song-content">
+        <div
+          id="song-panel-content"
+          className="song-content"
+          hidden={!isExpanded}
+        >
           <div className="song-intro-text">CURRENT TRACK</div>
           <p className="song-empty">No recently played track available.</p>
         </div>

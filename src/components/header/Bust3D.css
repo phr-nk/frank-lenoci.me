@@ -3,6 +3,14 @@
   width: 100%;
 }
 
+.bust3d-mobile-controls {
+  display: contents;
+}
+
+.bust3d-scroll-down {
+  display: none;
+}
+
 .bust3d-canvas {
   position: relative;
   z-index: 0;
@@ -108,26 +116,84 @@
 }
 
 @media (max-width: 700px) {
-  .bust3d-mode-panel {
-    top: auto;
-    bottom: 10.5rem;
+  .bust3d-mobile-controls {
+    position: absolute;
+    right: 1rem;
+    bottom: 9.25rem;
     left: 1rem;
-    max-width: calc(100% - 2rem);
-    z-index: 12;
+    z-index: 13;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+    pointer-events: none;
+  }
+
+  .hero-stage.hero-song-panel-collapsed .bust3d-mobile-controls {
+    bottom: 2.8rem;
+  }
+
+  .bust3d-scroll-down {
+    display: block;
+    align-self: flex-start;
+    padding: 0.4rem 0.55rem;
+    border: 1px solid rgba(150, 255, 220, 0.72);
+    background: rgba(0, 0, 0, 0.92);
+    color: #aaffdf;
+    cursor: pointer;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    pointer-events: auto;
+  }
+
+  .bust3d-scroll-down:hover,
+  .bust3d-scroll-down:focus-visible {
+    outline: none;
+    background: #aaffdf;
+    color: #000;
+  }
+
+  .bust3d-mode-panel {
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    pointer-events: auto;
+  }
+
+  .bust3d-panel-header {
+    gap: 0.5rem;
+    padding: 0.35rem 0.55rem;
+    font-size: 0.7rem;
   }
 
   .bust3d-mode-options {
-    padding: 0.5rem;
+    padding: 0.35rem 0.45rem;
   }
 
   .bust3d-mode-buttons {
-    gap: 0.35rem;
+    justify-content: flex-start;
+    gap: 0.25rem;
   }
 
   .bust3d-mode-buttons button,
   .bust3d-rotation-toggle {
-    padding: 0.35rem 0.55rem;
-    font-size: 0.82rem;
+    padding: 0.25rem 0.4rem;
+    font-size: 0.72rem;
+  }
+
+  .bust3d-rotation-toggle {
+    margin-top: 0.35rem;
+  }
+
+  .bust3d-mode-panel p {
+    margin-top: 0.4rem;
+    font-size: 0.68rem;
   }
 }
 
