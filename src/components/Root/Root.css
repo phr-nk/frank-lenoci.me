@@ -277,6 +277,10 @@
   content: "C:\\CERTS>";
 }
 
+.retro-title-art::before {
+  content: "C:\\ART>";
+}
+
 .retro-title-contact::before {
   content: "C:\\CONTACT>";
 }
@@ -634,6 +638,7 @@
 
   .hero-terminal-nav #projects,
   .hero-terminal-nav .aboutStyle,
+  .hero-terminal-nav .artStyle,
   .hero-terminal-nav .contactStyle,
   .hero-terminal-nav .resume {
     color: #aaffdf;
@@ -641,6 +646,7 @@
 
   .hero-terminal-nav #projects::before,
   .hero-terminal-nav .aboutStyle::before,
+  .hero-terminal-nav .artStyle::before,
   .hero-terminal-nav .contactStyle::before,
   .hero-terminal-nav .resume::before {
     color: #aaffdf;
@@ -758,6 +764,7 @@
 
   #rootmain .hero-terminal-shell-fixed .hero-terminal-nav #projects,
   #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .aboutStyle,
+  #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .artStyle,
   #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .contactStyle,
   #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .resume {
     flex: none;
@@ -767,6 +774,7 @@
 
   #rootmain .hero-terminal-shell-fixed .hero-terminal-nav #projects::before,
   #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .aboutStyle::before,
+  #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .artStyle::before,
   #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .contactStyle::before,
   #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .resume::before {
     margin: 0;
@@ -776,6 +784,7 @@
 
 .hero-terminal-nav #projects,
 .hero-terminal-nav .aboutStyle,
+.hero-terminal-nav .artStyle,
 .hero-terminal-nav .contactStyle,
 .hero-terminal-nav .resume {
   position: static;
@@ -796,6 +805,7 @@
 }
 .hero-terminal-nav #projects::before,
 .hero-terminal-nav .aboutStyle::before,
+.hero-terminal-nav .artStyle::before,
 .hero-terminal-nav .contactStyle::before,
 .hero-terminal-nav .resume::before {
   color: rgba(150, 255, 220, 0.85);
@@ -803,10 +813,12 @@
 }
 .hero-terminal-nav #projects:hover,
 .hero-terminal-nav .aboutStyle:hover,
+.hero-terminal-nav .artStyle:hover,
 .hero-terminal-nav .contactStyle:hover,
 .hero-terminal-nav .resume:hover,
 .hero-terminal-nav #projects:focus-visible,
 .hero-terminal-nav .aboutStyle:focus-visible,
+.hero-terminal-nav .artStyle:focus-visible,
 .hero-terminal-nav .contactStyle:focus-visible,
 .hero-terminal-nav .resume:focus-visible {
   outline: none;
@@ -834,6 +846,7 @@
   }
   .hero-terminal-nav #projects,
   .hero-terminal-nav .aboutStyle,
+  .hero-terminal-nav .artStyle,
   .hero-terminal-nav .contactStyle,
   .hero-terminal-nav .resume {
     color: #fff;
@@ -843,6 +856,7 @@
   .hero-terminal-nav::before,
   .hero-terminal-nav #projects::before,
   .hero-terminal-nav .aboutStyle::before,
+  .hero-terminal-nav .artStyle::before,
   .hero-terminal-nav .contactStyle::before,
   .hero-terminal-nav .resume::before {
     color: #aaffdf;
