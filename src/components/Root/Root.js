@@ -64,6 +64,7 @@ class Root extends React.Component {
   scrollTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
   fetchData = () => {
     fetchCerts().then((data) => {
       this.setState({ certs: data });
@@ -207,13 +208,26 @@ class Root extends React.Component {
             </button>
           </nav>
           </div>
-          <section className="threescene">
+          <section className="threescene hero-bust-section">
             {" "}
             <Bust3D
               object="reduced.glb"
               shaders={true}
               animation="follow"
             />{" "}
+            <button
+              type="button"
+              className="hero-scroll-down"
+              onClick={() =>
+                scrollToComponent(this.aboutRef, {
+                  offset: 0,
+                  align: "top",
+                  duration: 1000,
+                })
+              }
+            >
+              SCROLL DOWN ↓
+            </button>
           </section>
           {this.state.firstLoad === true ? (
             <div className="introSlide">

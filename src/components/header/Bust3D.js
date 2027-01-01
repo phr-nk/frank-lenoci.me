@@ -31,6 +31,11 @@ class ThreeDScene extends React.Component {
     this.setState({ isRotationPaused: this.rotationPaused });
   };
 
+  toggleModePanel = () => {
+    const isModePanelOpen = !this.state.isModePanelOpen;
+    this.setState({ isModePanelOpen });
+  };
+
   handleModeChange = (mode) => {
     if (this.state.mode !== mode) {
       if (this.resetModel) {
@@ -890,24 +895,39 @@ class ThreeDScene extends React.Component {
     }
     // Handle Window Resize
 
+    let rendererInitialized = false;
+    let lastRendererWidth = window.innerWidth;
+
     function resizeRenderer() {
+      const isMobileViewport = window.innerWidth <= 700;
+      if (
+        rendererInitialized &&
+        isMobileViewport &&
+        window.innerWidth === lastRendererWidth
+      ) {
+        return;
+      }
+
+      lastRendererWidth = window.innerWidth;
+      rendererInitialized = true;
+      const viewportHeight = window.innerHeight;
+      rippleCanvas.width = rippleCanvas.style.width = window.innerWidth;
+      rippleCanvas.height = rippleCanvas.style.height = viewportHeight;
+
       if (window.innerWidth <= 400) {
-        rippleCanvas.width = rippleCanvas.style.width = window.innerWidth;
-        rippleCanvas.height = rippleCanvas.style.height = window.innerHeight;
         modelContainer.position.x = mainCamera.position.x;
-        modelContainer.position.y = -0.1;
+        modelContainer.position.y = -0.16;
         mainCamera.position.z = 15;
         mainCamera.position.y = 0.2;
         renderer.setSize(window.innerWidth, window.innerHeight);
-        mainCamera.aspect = window.innerWidth / window.innerHeight;
+        mainCamera.aspect = window.innerWidth / viewportHeight;
         mainCamera.updateProjectionMatrix();
       } else {
-        rippleCanvas.width = rippleCanvas.style.width = window.innerWidth;
-        rippleCanvas.height = rippleCanvas.style.height = window.innerHeight;
         modelContainer.position.x = mainCamera.position.x;
-        modelContainer.position.y = 0;
+        modelContainer.position.y =
+          window.innerWidth <= 700 ? -0.06 : 0;
         renderer.setSize(window.innerWidth, window.innerHeight);
-        mainCamera.aspect = window.innerWidth / window.innerHeight;
+        mainCamera.aspect = window.innerWidth / viewportHeight;
         mainCamera.updateProjectionMatrix();
       }
     }
@@ -1069,9 +1089,7 @@ class ThreeDScene extends React.Component {
               type="button"
               className="bust3d-panel-toggle"
               aria-expanded={this.state.isModePanelOpen}
-              onClick={() =>
-                this.setState({ isModePanelOpen: !this.state.isModePanelOpen })
-              }
+              onClick={this.toggleModePanel}
             >
               {this.state.isModePanelOpen ? "[ − ]" : "[ + ]"}
             </button>
