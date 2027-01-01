@@ -1,6 +1,7 @@
 import React from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass";
@@ -20,8 +21,11 @@ class ThreeDScene extends React.Component {
     super(props);
     this.state = {
       mode: "click",
+      visualEffect: "default",
       isModePanelOpen: true,
       isRotationPaused: false,
+      modelLoadStatus: "loading",
+      modelLoadProgress: null,
     };
     this.rotationPaused = false;
   }
@@ -45,10 +49,44 @@ class ThreeDScene extends React.Component {
     }
   };
 
+  handleVisualEffectChange = (visualEffect) => {
+    if (this.state.visualEffect !== visualEffect) {
+      this.setState({ visualEffect });
+      if (this.setGalleryVisualEffect) {
+        this.setGalleryVisualEffect(visualEffect);
+      }
+    }
+  };
+
   // Create Scene + Camera
   componentDidMount() {
     const mainScene = new THREE.Scene();
     const OCCLUSION_LAYER = 1;
+    const isGallery = this.props.presentation === "gallery";
+    const getRenderSize = () => {
+      if (!isGallery) {
+        return { width: window.innerWidth, height: window.innerHeight };
+      }
+
+      const bounds = this.mount.getBoundingClientRect();
+      return {
+        width: Math.max(1, Math.round(bounds.width)),
+        height: Math.max(1, Math.round(bounds.height)),
+      };
+    };
+    const initialSize = getRenderSize();
+    const initialCameraDistance = isGallery ? 7.5 : 15;
+    const isThaliaHall = this.props.object === "thalia_hall_no_bg_reduced.glb";
+    const isSchubasTavern = this.props.object === "schubas_tavern_v5.glb";
+    const isBrightenedGalleryModel = isThaliaHall || isSchubasTavern;
+    const needsGalleryNeutralFill =
+      isGallery &&
+      [
+        "frankface2.glb",
+        "vic_theater.glb",
+        "empty_bottle_building_no_bg_reduced.glb",
+        "thalia_hall_no_bg_reduced.glb",
+      ].includes(this.props.object);
 
     var isRendering;
     var animationFrame;
@@ -57,30 +95,84 @@ class ThreeDScene extends React.Component {
     let rotationTime = 0;
 
     const mainCamera = new THREE.PerspectiveCamera(
-      3,
-      window.innerWidth / window.innerHeight,
+      isGallery ? 34 : 3,
+      initialSize.width / initialSize.height,
       1,
       50
     );
-    mainCamera.position.z = 15;
-    mainCamera.position.y = 0.3;
+    mainCamera.position.z = initialCameraDistance;
+    mainCamera.position.y = isGallery ? 0.1 : 0.3;
     mainCamera.position.x = -0.03;
     const occlusionCamera = mainCamera.clone();
     occlusionCamera.layers.set(OCCLUSION_LAYER);
 
-    // Add Point Lights
+    // The gallery adds broad neutral light so varied model materials remain visible.
+    const ambientLight = new THREE.AmbientLight(
+      0xffffff,
+      isGallery
+        ? isBrightenedGalleryModel
+          ? 1.0
+          : needsGalleryNeutralFill
+            ? 0.4
+            : 0.2
+        : 0
+    );
+    ambientLight.layers.enable(OCCLUSION_LAYER);
+    mainScene.add(ambientLight);
 
-    const backLight = new THREE.PointLight(0x1b03a3, 3, 25);
+    const hemisphereLight = new THREE.HemisphereLight(
+      0xe8f5ff,
+      0x263b38,
+      isGallery
+        ? isBrightenedGalleryModel
+          ? 0.55
+          : needsGalleryNeutralFill
+            ? 0.2
+            : 0.15
+        : 0
+    );
+    hemisphereLight.layers.enable(OCCLUSION_LAYER);
+    mainScene.add(hemisphereLight);
+
+    const galleryKeyLight = new THREE.DirectionalLight(
+      0xffffff,
+      isGallery ? 0.9 : 0
+    );
+    galleryKeyLight.layers.enable(OCCLUSION_LAYER);
+    galleryKeyLight.position.set(-3, 5, 6);
+    if (isGallery) {
+      galleryKeyLight.castShadow = true;
+      galleryKeyLight.shadow.mapSize.set(1024, 1024);
+      galleryKeyLight.shadow.camera.left = -3;
+      galleryKeyLight.shadow.camera.right = 3;
+      galleryKeyLight.shadow.camera.top = 3;
+      galleryKeyLight.shadow.camera.bottom = -3;
+      galleryKeyLight.shadow.camera.near = 0.1;
+      galleryKeyLight.shadow.camera.far = 20;
+      galleryKeyLight.shadow.bias = -0.0005;
+      galleryKeyLight.shadow.normalBias = 0.02;
+    }
+    mainScene.add(galleryKeyLight);
+
+    const galleryFillLight = new THREE.DirectionalLight(
+      isBrightenedGalleryModel ? 0xffffff : 0xc5f5ff,
+      isGallery ? (isBrightenedGalleryModel ? 0.75 : 0.12) : 0
+    );
+    galleryFillLight.layers.enable(OCCLUSION_LAYER);
+    galleryFillLight.position.set(4, 1, 3);
+    mainScene.add(galleryFillLight);
+
+    const backLight = new THREE.PointLight(0x1b03a3, isGallery ? 0 : 3, 25);
     backLight.layers.enable(OCCLUSION_LAYER);
     backLight.position.set(0, 4, 1);
     mainScene.add(backLight);
 
-    const fillLight = new THREE.PointLight(0x0ee3ff, 0.5, 20);
+    const fillLight = new THREE.PointLight(0x0ee3ff, isGallery ? 0 : 0.5, 20);
     fillLight.layers.enable(OCCLUSION_LAYER);
     fillLight.position.set(0, 0.55, 1.5);
     mainScene.add(fillLight);
 
-    const keyLight = new THREE.PointLight(0x00a698, 2, 2);
+    const keyLight = new THREE.PointLight(0x00a698, isGallery ? 0 : 2, 2);
     keyLight.layers.enable(OCCLUSION_LAYER);
     keyLight.position.set(0, 4, 0);
     mainScene.add(keyLight);
@@ -88,13 +180,17 @@ class ThreeDScene extends React.Component {
     // Create Renderer
 
     const renderer = new THREE.WebGLRenderer();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    if (isGallery) {
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    }
+    renderer.setSize(initialSize.width, initialSize.height);
 
     //asccii effect
     const effect = new AsciiEffect(renderer, " .:-=+*10 ", {
       invert: false,
     });
-    effect.setSize(window.innerWidth, window.innerHeight);
+    effect.setSize(initialSize.width, initialSize.height);
     effect.domElement.style.color = "green";
     effect.domElement.style.backgroundColor = "black";
 
@@ -106,13 +202,17 @@ class ThreeDScene extends React.Component {
 
     // Load 3D Model
 
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath(`${process.env.PUBLIC_URL}/draco/`);
     const loader = new GLTFLoader();
+    loader.setDRACOLoader(dracoLoader);
 
     const modelContainer = new THREE.Group();
     modelContainer.layers.enable(OCCLUSION_LAYER);
     mainScene.add(modelContainer);
     const meshSnapshots = new Map();
     const crackEffects = [];
+    let modelLoadActive = true;
     let meltAge = null;
     const meltTravelDuration = 4.5;
     const meltDurationPerVertex = 2.8;
@@ -121,11 +221,54 @@ class ThreeDScene extends React.Component {
     loader.load(
       "./" + this.props.object,
       (gltf) => {
+        if (!modelLoadActive) {
+          return;
+        }
+
         // Add default mesh
+        if (isGallery) {
+          gltf.scene.updateMatrixWorld(true);
+          const bounds = new THREE.Box3().setFromObject(gltf.scene);
+          const center = bounds.getCenter(new THREE.Vector3());
+          const size = bounds.getSize(new THREE.Vector3());
+          const maxDimension = Math.max(size.x, size.y, size.z);
+          if (maxDimension > 0) {
+            gltf.scene.position.sub(center);
+            modelContainer.scale.setScalar(3 / maxDimension);
+          }
+        }
         modelContainer.add(gltf.scene);
         gltf.scene.traverse((node) => {
           if (!node.isMesh) {
             return;
+          }
+
+          if (isGallery) {
+            node.castShadow = true;
+            node.receiveShadow = true;
+          }
+
+          if (isBrightenedGalleryModel) {
+            const materials = Array.isArray(node.material)
+              ? node.material
+              : [node.material];
+            materials.forEach((material) => {
+              if (material.isMeshStandardMaterial) {
+                material.emissive.setHex(0x808080);
+                material.emissiveIntensity = 0.8;
+              }
+            });
+          }
+
+          if (
+            this.props.object === "vic_theater.glb" ||
+            this.props.object === "empty_bottle_building_no_bg_reduced.glb"
+          ) {
+            node.geometry.computeVertexNormals();
+            node.material = new THREE.MeshLambertMaterial({
+              color: 0x888888,
+              side: THREE.DoubleSide,
+            });
           }
 
           if (meshSnapshots.has(node.geometry)) {
@@ -163,16 +306,37 @@ class ThreeDScene extends React.Component {
           }
         });
         modelContainer.add(occlusionScene);
+        this.setState({
+          modelLoadStatus: "loaded",
+          modelLoadProgress: 100,
+        });
       },
-      undefined,
-      console.error
+      (event) => {
+        if (modelLoadActive && event.lengthComputable && event.total > 0) {
+          this.setState({
+            modelLoadProgress: Math.min(
+              100,
+              Math.round((event.loaded / event.total) * 100)
+            ),
+          });
+        }
+      },
+      (error) => {
+        console.error(`Failed to load 3D model "${this.props.object}".`, error);
+        if (modelLoadActive) {
+          this.setState({
+            modelLoadStatus: "error",
+            modelLoadProgress: null,
+          });
+        }
+      }
     );
     modelContainer.rotation.y = 0;
     modelContainer.position.x = mainCamera.position.x;
 
     const renderTarget = new THREE.WebGLRenderTarget(
-      window.innerWidth,
-      window.innerHeight
+      initialSize.width,
+      initialSize.height
     );
 
     const depthTexture = new THREE.DepthTexture();
@@ -186,8 +350,8 @@ class ThreeDScene extends React.Component {
 
     const ripples = [];
     const rippleCanvas = document.createElement("canvas");
-    rippleCanvas.width = rippleCanvas.style.width = window.innerWidth;
-    rippleCanvas.height = rippleCanvas.style.height = window.innerHeight;
+    rippleCanvas.width = rippleCanvas.style.width = initialSize.width;
+    rippleCanvas.height = rippleCanvas.style.height = initialSize.height;
     const rippleContext = rippleCanvas.getContext("2d");
     const rippleTexture = new THREE.Texture(rippleCanvas);
     rippleTexture.minFilter = THREE.NearestFilter;
@@ -261,16 +425,22 @@ class ThreeDScene extends React.Component {
     }
 
     function addRipple(event) {
-      if (thisScene.state.mode !== "click") {
+      if (thisScene.state.mode !== "click" || suppressRippleClick) {
+        suppressRippleClick = false;
+        window.clearTimeout(suppressRippleTimer);
         return;
       }
 
+      const bounds = canvas.getBoundingClientRect();
       ripples.push({
         age: 0,
-        position: new THREE.Vector2(event.clientX, event.clientY),
+        position: new THREE.Vector2(
+          event.clientX - bounds.left,
+          event.clientY - bounds.top
+        ),
         color: new THREE.Vector2(
-          (event.clientX / window.innerWidth) * 255,
-          (event.clientY / window.innerHeight) * 255
+          ((event.clientX - bounds.left) / bounds.width) * 255,
+          ((event.clientY - bounds.top) / bounds.height) * 255
         ),
       });
     }
@@ -282,6 +452,46 @@ class ThreeDScene extends React.Component {
     const pointer = new THREE.Vector2();
     let activePointer = null;
     let previousPointer = null;
+    const galleryPointers = new Map();
+    let galleryRotatePointer = null;
+    let galleryPinchDistance = null;
+    let galleryDragStart = null;
+    let galleryDragMoved = false;
+    let suppressRippleClick = false;
+    let suppressRippleTimer;
+
+    function setGalleryZoom(distance) {
+      const zoomedDistance = THREE.MathUtils.clamp(distance, 3.5, 14);
+      mainCamera.position.z = zoomedDistance;
+      occlusionCamera.position.z = zoomedDistance;
+    }
+
+    function getGalleryPointerDistance() {
+      const pointers = Array.from(galleryPointers.values());
+      if (pointers.length < 2) {
+        return null;
+      }
+
+      return Math.hypot(
+        pointers[0].x - pointers[1].x,
+        pointers[0].y - pointers[1].y
+      );
+    }
+
+    function onGalleryWheel(event) {
+      if (!isGallery) {
+        return;
+      }
+
+      event.preventDefault();
+      setGalleryZoom(mainCamera.position.z * Math.exp(event.deltaY * 0.001));
+    }
+
+    function onGalleryContextMenu(event) {
+      if (isGallery) {
+        event.preventDefault();
+      }
+    }
 
     function getIntersection(event) {
       const bounds = canvas.getBoundingClientRect();
@@ -310,6 +520,7 @@ class ThreeDScene extends React.Component {
 
     function restoreModel() {
       window.clearTimeout(resetTimer);
+      window.clearTimeout(suppressRippleTimer);
       window.clearInterval(crackInterval);
       activePointer = null;
       previousPointer = null;
@@ -780,6 +991,40 @@ class ThreeDScene extends React.Component {
     }
 
     function onPointerDown(event) {
+      if (isGallery) {
+        galleryPointers.set(event.pointerId, {
+          x: event.clientX,
+          y: event.clientY,
+        });
+
+        if (galleryPointers.size >= 2) {
+          galleryRotatePointer = null;
+          galleryDragStart = null;
+          galleryPinchDistance = getGalleryPointerDistance();
+          event.preventDefault();
+          canvas.setPointerCapture(event.pointerId);
+          return;
+        }
+
+        const isGalleryRotateGesture =
+          event.button === 2 ||
+          event.shiftKey ||
+          (thisScene.state.mode === "click" && event.button === 0);
+        if (isGalleryRotateGesture) {
+          galleryRotatePointer = event.pointerId;
+          galleryDragStart = {
+            x: event.clientX,
+            y: event.clientY,
+          };
+          galleryDragMoved = false;
+          canvas.setPointerCapture(event.pointerId);
+          if (event.button === 2 || event.shiftKey) {
+            event.preventDefault();
+          }
+          return;
+        }
+      }
+
       if (thisScene.state.mode === "click") {
         return;
       }
@@ -808,6 +1053,52 @@ class ThreeDScene extends React.Component {
     }
 
     function onPointerMove(event) {
+      if (isGallery && galleryPointers.has(event.pointerId)) {
+        galleryPointers.set(event.pointerId, {
+          x: event.clientX,
+          y: event.clientY,
+        });
+
+        if (galleryPointers.size >= 2) {
+          const distance = getGalleryPointerDistance();
+          if (distance && galleryPinchDistance) {
+            setGalleryZoom(
+              mainCamera.position.z * (galleryPinchDistance / distance)
+            );
+            galleryPinchDistance = distance;
+          }
+          event.preventDefault();
+          return;
+        }
+
+        if (galleryRotatePointer === event.pointerId && galleryDragStart) {
+          const deltaX = event.clientX - galleryDragStart.x;
+          const deltaY = event.clientY - galleryDragStart.y;
+          if (Math.abs(deltaX) + Math.abs(deltaY) > 3) {
+            galleryDragMoved = true;
+            thisScene.rotationPaused = true;
+            if (!thisScene.state.isRotationPaused) {
+              thisScene.setState({ isRotationPaused: true });
+            }
+          }
+
+          if (galleryDragMoved) {
+            modelContainer.rotation.y += deltaX * 0.008;
+            modelContainer.rotation.x = THREE.MathUtils.clamp(
+              modelContainer.rotation.x + deltaY * 0.006,
+              -0.7,
+              0.7
+            );
+            galleryDragStart = {
+              x: event.clientX,
+              y: event.clientY,
+            };
+            event.preventDefault();
+          }
+          return;
+        }
+      }
+
       if (thisScene.state.mode === "click") {
         return;
       }
@@ -833,6 +1124,24 @@ class ThreeDScene extends React.Component {
     }
 
     function onPointerUp(event) {
+      if (isGallery && galleryPointers.has(event.pointerId)) {
+        galleryPointers.delete(event.pointerId);
+        if (galleryRotatePointer === event.pointerId) {
+          if (galleryDragMoved) {
+            suppressRippleClick = true;
+            window.clearTimeout(suppressRippleTimer);
+            suppressRippleTimer = window.setTimeout(() => {
+              suppressRippleClick = false;
+            }, 0);
+          }
+          galleryRotatePointer = null;
+          galleryDragStart = null;
+          galleryDragMoved = false;
+        }
+        galleryPinchDistance =
+          galleryPointers.size >= 2 ? getGalleryPointerDistance() : null;
+      }
+
       if (activePointer !== event.pointerId) {
         return;
       }
@@ -845,6 +1154,8 @@ class ThreeDScene extends React.Component {
     canvas.addEventListener("pointermove", onPointerMove);
     canvas.addEventListener("pointerup", onPointerUp);
     canvas.addEventListener("pointercancel", onPointerUp);
+    canvas.addEventListener("wheel", onGalleryWheel, { passive: false });
+    canvas.addEventListener("contextmenu", onGalleryContextMenu);
 
     // ASCII Effect
 
@@ -860,33 +1171,186 @@ class ThreeDScene extends React.Component {
 
     //effect composer
     var composer = new EffectComposer(renderer);
+    let galleryVisualPass = null;
     composer.addPass(new RenderPass(mainScene, mainCamera));
 
     const sobelPass = new ShaderPass(SobelOperatorShader);
     sobelPass.uniforms["resolution"].value.x =
-      window.innerWidth * window.devicePixelRatio;
+      initialSize.width * window.devicePixelRatio;
     sobelPass.uniforms["resolution"].value.y =
-      window.innerHeight * window.devicePixelRatio;
+      initialSize.height * window.devicePixelRatio;
     //composer.addPass(sobelPass);
     if (this.props.shaders === true) {
-      const afterimagePass = new AfterimagePass();
-      afterimagePass.uniforms["damp"].value = 0.98;
-      composer.addPass(afterimagePass);
+      if (isGallery) {
+        galleryVisualPass = new ShaderPass({
+          uniforms: {
+            tDiffuse: { value: null },
+            effect: { value: 0 },
+            time: { value: 0 },
+            resolution: {
+              value: new THREE.Vector2(initialSize.width, initialSize.height),
+            },
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform sampler2D tDiffuse;
+            uniform float effect;
+            uniform float time;
+            uniform vec2 resolution;
+            varying vec2 vUv;
 
-      const dotPass = new DotScreenPass();
-      composer.addPass(dotPass);
+            float random(vec2 st) {
+              return fract(sin(dot(st, vec2(12.9898, 78.233))) * 43758.5453);
+            }
 
-      const bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(window.innerWidth, window.innerHeight),
-        1.5,
-        0.4,
-        0.85
-      );
-      bloomPass.threshold = 0.25;
-      bloomPass.strength = 2;
-      bloomPass.radius = 0.2;
+            void main() {
+              vec2 uv = vUv;
+              vec3 source = texture2D(tDiffuse, uv).rgb;
 
-      composer.addPass(bloomPass);
+              if (effect < 0.5) {
+                gl_FragColor = vec4(source, 1.0);
+              } else if (effect < 1.5) {
+                vec2 cells = max(resolution / 9.0, vec2(1.0));
+                vec2 cellUv = fract(uv * cells) - 0.5;
+                vec2 sampleUv = (floor(uv * cells) + 0.5) / cells;
+                vec3 sampled = texture2D(tDiffuse, sampleUv).rgb;
+                float brightness = dot(sampled, vec3(0.299, 0.587, 0.114));
+                float glyph = floor(brightness * 5.0);
+                float dotGlyph = 1.0 - step(0.13, length(cellUv));
+                float colonGlyph = max(
+                  1.0 - step(0.11, length(cellUv - vec2(0.0, 0.2))),
+                  1.0 - step(0.11, length(cellUv - vec2(0.0, -0.2)))
+                );
+                float plusGlyph = max(
+                  1.0 - step(0.065, abs(cellUv.x)),
+                  1.0 - step(0.065, abs(cellUv.y))
+                );
+                float hashGlyph = max(
+                  max(
+                    1.0 - step(0.055, abs(cellUv.x - 0.2)),
+                    1.0 - step(0.055, abs(cellUv.x + 0.2))
+                  ),
+                  max(
+                    1.0 - step(0.055, abs(cellUv.y - 0.2)),
+                    1.0 - step(0.055, abs(cellUv.y + 0.2))
+                  )
+                );
+                float ringGlyph = 1.0 - smoothstep(
+                  0.035,
+                  0.075,
+                  abs(length(cellUv) - 0.24)
+                );
+                float glyphMask = dotGlyph;
+                glyphMask = mix(glyphMask, colonGlyph, step(1.0, glyph));
+                glyphMask = mix(glyphMask, plusGlyph, step(2.0, glyph));
+                glyphMask = mix(glyphMask, hashGlyph, step(3.0, glyph));
+                glyphMask = mix(glyphMask, max(hashGlyph, ringGlyph), step(4.0, glyph));
+                glyphMask *= step(0.06, brightness);
+                vec3 ink = vec3(0.68, 1.0, 0.84);
+                gl_FragColor = vec4(ink * glyphMask, 1.0);
+              } else if (effect < 2.5) {
+                vec3 graded = texture2D(tDiffuse, uv).rgb;
+                float luminance = dot(graded, vec3(0.299, 0.587, 0.114));
+                graded = mix(vec3(luminance), graded, 0.72);
+                graded = (graded - 0.5) * 1.12 + 0.5;
+
+                float shadowWeight = 1.0 - smoothstep(0.08, 0.62, luminance);
+                float highlightWeight = smoothstep(0.28, 0.88, luminance);
+                float midtoneWeight =
+                  smoothstep(0.12, 0.42, luminance) *
+                  (1.0 - smoothstep(0.56, 0.86, luminance));
+                vec3 shadowTint = vec3(0.12, 0.72, 1.35);
+                vec3 neonTint = vec3(1.45, 0.38, 1.2);
+                vec3 highlightTint = vec3(1.45, 0.72, 1.3);
+                graded = mix(graded, graded * shadowTint * 1.45, shadowWeight * 0.58);
+                graded = mix(graded, graded * neonTint, midtoneWeight * 0.38);
+                graded = mix(graded, graded * highlightTint, highlightWeight * 0.42);
+
+                vec2 glowStep = 2.5 / resolution;
+                float neighboringLight = max(
+                  max(
+                    dot(texture2D(tDiffuse, uv + vec2(glowStep.x, 0.0)).rgb, vec3(0.299, 0.587, 0.114)),
+                    dot(texture2D(tDiffuse, uv - vec2(glowStep.x, 0.0)).rgb, vec3(0.299, 0.587, 0.114))
+                  ),
+                  max(
+                    dot(texture2D(tDiffuse, uv + vec2(0.0, glowStep.y)).rgb, vec3(0.299, 0.587, 0.114)),
+                    dot(texture2D(tDiffuse, uv - vec2(0.0, glowStep.y)).rgb, vec3(0.299, 0.587, 0.114))
+                  )
+                );
+                float neonEdge = smoothstep(0.04, 0.32, neighboringLight - luminance) *
+                  smoothstep(0.2, 0.58, neighboringLight);
+                vec3 neonGlow = mix(
+                  vec3(0.08, 0.82, 1.0),
+                  vec3(1.0, 0.08, 0.62),
+                  smoothstep(0.18, 0.82, uv.x)
+                );
+                graded += neonGlow * neonEdge * 0.75;
+
+                float grain = random(floor(uv * resolution * 0.45) + floor(time * 12.0));
+                graded += (grain - 0.5) * 0.025;
+                float vignette = 1.0 - smoothstep(0.28, 0.82, length((uv - 0.5) * vec2(1.0, 0.82)));
+                graded *= mix(0.72, 1.0, vignette);
+                gl_FragColor = vec4(clamp(graded, 0.0, 1.0), 1.0);
+              } else {
+                float band = step(0.985, fract(uv.y * 16.0 + time * 0.32));
+                float glitch = step(
+                  0.994,
+                  random(vec2(floor(uv.y * 90.0), floor(time * 8.0)))
+                );
+                vec2 shiftedUv = uv;
+                shiftedUv.x += (band + glitch) * 0.012;
+                vec3 hologram = texture2D(tDiffuse, shiftedUv).rgb;
+                float luminance = dot(hologram, vec3(0.299, 0.587, 0.114));
+                float scanline = 0.82 + 0.18 * sin(uv.y * resolution.y * 0.9 + time * 2.0);
+                float vignette = 1.0 - smoothstep(0.2, 0.95, length(uv - 0.5));
+                vec3 cyan = vec3(0.3, 0.95, 1.0) * luminance;
+                cyan += vec3(0.05, 0.3, 0.38) * band;
+                cyan *= scanline * mix(0.72, 1.0, vignette);
+                gl_FragColor = vec4(cyan, 1.0);
+              }
+            }
+          `,
+        });
+        composer.addPass(galleryVisualPass);
+        const visualEffectIds = {
+          default: 0,
+          ascii: 1,
+          cyberpunk: 2,
+          hologram: 3,
+        };
+        this.setGalleryVisualEffect = (visualEffect) => {
+          galleryVisualPass.uniforms.effect.value =
+            visualEffectIds[visualEffect];
+        };
+        this.setGalleryVisualEffect(this.state.visualEffect);
+      }
+
+      if (!isGallery) {
+        const afterimagePass = new AfterimagePass();
+        afterimagePass.uniforms["damp"].value = 0.98;
+        composer.addPass(afterimagePass);
+
+        const dotPass = new DotScreenPass();
+        composer.addPass(dotPass);
+
+        const bloomPass = new UnrealBloomPass(
+          new THREE.Vector2(initialSize.width, initialSize.height),
+          1.5,
+          0.4,
+          0.85
+        );
+        bloomPass.threshold = 0.25;
+        bloomPass.strength = 2;
+        bloomPass.radius = 0.2;
+
+        composer.addPass(bloomPass);
+      }
 
       const ripplePass = new ShaderPass(RippleShader());
       ripplePass.uniforms.tRipple.value = rippleTexture;
@@ -896,42 +1360,76 @@ class ThreeDScene extends React.Component {
     // Handle Window Resize
 
     let rendererInitialized = false;
-    let lastRendererWidth = window.innerWidth;
+    let lastRendererWidth = isGallery ? initialSize.width : window.innerWidth;
+    let lastRendererHeight = isGallery ? initialSize.height : window.innerHeight;
 
     function resizeRenderer() {
+      const renderSize = getRenderSize();
       const isMobileViewport = window.innerWidth <= 700;
       if (
         rendererInitialized &&
+        !isGallery &&
         isMobileViewport &&
         window.innerWidth === lastRendererWidth
       ) {
         return;
       }
 
-      lastRendererWidth = window.innerWidth;
-      rendererInitialized = true;
-      const viewportHeight = window.innerHeight;
-      rippleCanvas.width = rippleCanvas.style.width = window.innerWidth;
-      rippleCanvas.height = rippleCanvas.style.height = viewportHeight;
+      if (
+        rendererInitialized &&
+        isGallery &&
+        renderSize.width === lastRendererWidth &&
+        renderSize.height === lastRendererHeight
+      ) {
+        return;
+      }
 
-      if (window.innerWidth <= 400) {
+      lastRendererWidth = isGallery ? renderSize.width : window.innerWidth;
+      lastRendererHeight = isGallery ? renderSize.height : window.innerHeight;
+      rendererInitialized = true;
+      const viewportWidth = renderSize.width;
+      const viewportHeight = renderSize.height;
+      rippleCanvas.width = rippleCanvas.style.width = viewportWidth;
+      rippleCanvas.height = rippleCanvas.style.height = viewportHeight;
+      renderTarget.setSize(viewportWidth, viewportHeight);
+      composer.setSize(viewportWidth, viewportHeight);
+      if (galleryVisualPass) {
+        galleryVisualPass.uniforms.resolution.value.set(
+          viewportWidth,
+          viewportHeight
+        );
+      }
+      sobelPass.uniforms["resolution"].value.set(
+        viewportWidth * window.devicePixelRatio,
+        viewportHeight * window.devicePixelRatio
+      );
+
+      if (!isGallery && window.innerWidth <= 400) {
         modelContainer.position.x = mainCamera.position.x;
         modelContainer.position.y = -0.16;
         mainCamera.position.z = 15;
         mainCamera.position.y = 0.2;
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        mainCamera.aspect = window.innerWidth / viewportHeight;
+        renderer.setSize(viewportWidth, viewportHeight);
+        mainCamera.aspect = viewportWidth / viewportHeight;
         mainCamera.updateProjectionMatrix();
       } else {
-        modelContainer.position.x = mainCamera.position.x;
-        modelContainer.position.y =
-          window.innerWidth <= 700 ? -0.06 : 0;
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        mainCamera.aspect = window.innerWidth / viewportHeight;
+        modelContainer.position.x = isGallery ? 0 : mainCamera.position.x;
+        modelContainer.position.y = isGallery
+          ? 0
+          : window.innerWidth <= 700
+            ? -0.06
+            : 0;
+        renderer.setSize(viewportWidth, viewportHeight);
+        mainCamera.aspect = viewportWidth / viewportHeight;
         mainCamera.updateProjectionMatrix();
       }
     }
     window.addEventListener("resize", resizeRenderer);
+    let resizeObserver;
+    if (isGallery && "ResizeObserver" in window) {
+      resizeObserver = new window.ResizeObserver(resizeRenderer);
+      resizeObserver.observe(this.mount);
+    }
 
     // Render Scene
     resizeRenderer();
@@ -950,6 +1448,12 @@ class ThreeDScene extends React.Component {
       renderRipples(delta);
       updateMeltEffect(delta);
       updateCrackEffects(delta);
+      if (isGallery && composer.passes.length > 1) {
+        const visualPass = composer.passes[1];
+        if (visualPass.uniforms.time) {
+          visualPass.uniforms.time.value += delta;
+        }
+      }
       if (!thisScene.rotationPaused && meltAge === null) {
         rotationTime += delta;
         const leftLimit = -0.55;
@@ -978,9 +1482,19 @@ class ThreeDScene extends React.Component {
       //effect.render(mainScene, mainCamera);
       //==============================
     }
-    render();
-
     const onScroll = () => {
+      if (isGallery) {
+        const bounds = this.mount.getBoundingClientRect();
+        const isInView =
+          bounds.bottom > 0 && bounds.top < window.innerHeight;
+        if (isInView && !isRendering) {
+          render();
+        } else if (!isInView && isRendering && animationFrame) {
+          stopRendering(animationFrame);
+        }
+        return;
+      }
+
       var scrollPosition = window.scrollY;
 
       //element is almost about to be visible, time to start rendering
@@ -1000,19 +1514,34 @@ class ThreeDScene extends React.Component {
       }
     };
     window.addEventListener("scroll", onScroll);
+    if (isGallery) {
+      onScroll();
+    } else {
+      render();
+    }
 
     this.cleanup = () => {
+      modelLoadActive = false;
       window.clearTimeout(resetTimer);
       window.clearInterval(crackInterval);
+      dracoLoader.dispose();
       restoreModel();
       this.resetModel = null;
+      this.setGalleryVisualEffect = null;
+      galleryVisualPass = null;
       window.removeEventListener("resize", resizeRenderer);
       window.removeEventListener("scroll", onScroll);
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+      }
       canvas.removeEventListener("click", addRipple);
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", onPointerUp);
       canvas.removeEventListener("pointercancel", onPointerUp);
+      canvas.removeEventListener("wheel", onGalleryWheel);
+      canvas.removeEventListener("contextmenu", onGalleryContextMenu);
+      galleryPointers.clear();
       window.cancelAnimationFrame(animationFrame);
       renderer.dispose();
       composer.renderTarget1.dispose();
@@ -1063,6 +1592,7 @@ class ThreeDScene extends React.Component {
   }
   // === THREE.JS EXAMPLE CODE END ===
   render() {
+    const isGallery = this.props.presentation === "gallery";
     const modes = [
       { id: "click", label: "Click" },
       { id: "grab", label: "Grab" },
@@ -1075,21 +1605,66 @@ class ThreeDScene extends React.Component {
       crack: "Press or drag to chip the model with impact.",
       melt: "Click the model to melt it. It resets 3 seconds after melting.",
     };
+    const visualEffects = [
+      { id: "default", label: "Default" },
+      { id: "ascii", label: "ASCII" },
+      { id: "cyberpunk", label: "TECHNICOLOR" },
+      { id: "hologram", label: "Hologram" },
+    ];
 
     return (
-      <div className="bust3d-widget">
+      <div
+        className={`bust3d-widget${
+          this.props.presentation === "gallery" ? " bust3d-widget-gallery" : ""
+        }`}
+      >
         <div className="bust3d-canvas" ref={(ref) => (this.mount = ref)} />
+        {this.props.presentation === "gallery" &&
+          this.state.modelLoadStatus !== "loaded" && (
+            <div
+              className={`bust3d-model-loading${
+                this.state.modelLoadStatus === "error"
+                  ? " bust3d-model-loading-error"
+                  : ""
+              }`}
+              role={this.state.modelLoadStatus === "error" ? "alert" : "status"}
+              aria-live="polite"
+            >
+              <div className="bust3d-model-loading-card">
+                {this.state.modelLoadStatus === "error" ? (
+                  <>
+                    <span className="bust3d-model-loading-title">
+                      MODEL FAILED TO LOAD
+                    </span>
+                    <span>Check the model file and try again.</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="bust3d-model-loading-spinner" />
+                    <span className="bust3d-model-loading-title">
+                      LOADING MODEL...
+                    </span>
+                    {this.state.modelLoadProgress !== null && (
+                      <span>{this.state.modelLoadProgress}%</span>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          )}
         <div className="bust3d-mobile-controls">
-          <button
-            type="button"
-            className="bust3d-scroll-down"
-            onClick={this.props.onScrollDown}
-          >
-            SCROLL DOWN ↓
-          </button>
+          {this.props.presentation !== "gallery" && (
+            <button
+              type="button"
+              className="bust3d-scroll-down"
+              onClick={this.props.onScrollDown}
+            >
+              SCROLL DOWN ↓
+            </button>
+          )}
           <div className="bust3d-mode-panel">
             <div className="bust3d-panel-header">
-              <span>FRANK_LENOCI.OBJ</span>
+              <span>{this.props.title || "FRANK_LENOCI.OBJ"}</span>
               <span className="bust3d-panel-tag" aria-hidden="true">
                 [ INPUT ]
               </span>
@@ -1107,19 +1682,33 @@ class ThreeDScene extends React.Component {
                 <div
                   className="bust3d-mode-buttons"
                   role="group"
-                  aria-label="3D model interaction mode"
+                  aria-label={
+                    isGallery ? "3D model visual effect" : "3D model interaction mode"
+                  }
                 >
-                  {modes.map((mode) => (
+                  {(isGallery ? visualEffects : modes).map((option) => (
                     <button
-                      key={mode.id}
+                      key={option.id}
                       type="button"
                       className={
-                        this.state.mode === mode.id ? "bust3d-mode-active" : ""
+                        (isGallery
+                          ? this.state.visualEffect
+                          : this.state.mode) === option.id
+                          ? "bust3d-mode-active"
+                          : ""
                       }
-                      aria-pressed={this.state.mode === mode.id}
-                      onClick={() => this.handleModeChange(mode.id)}
+                      aria-pressed={
+                        (isGallery
+                          ? this.state.visualEffect
+                          : this.state.mode) === option.id
+                      }
+                      onClick={() =>
+                        isGallery
+                          ? this.handleVisualEffectChange(option.id)
+                          : this.handleModeChange(option.id)
+                      }
                     >
-                      {mode.label}
+                      {option.label}
                     </button>
                   ))}
                 </div>
@@ -1134,10 +1723,18 @@ class ThreeDScene extends React.Component {
                     : "Pause rotation"}
                 </button>
                 <p aria-live="polite">
-                  {descriptions[this.state.mode]}{" "}
-                  {this.state.mode !== "click" &&
-                    this.state.mode !== "melt" &&
-                    "Changes reset after 3 seconds of inactivity."}
+                  {isGallery
+                    ? `Visual effect: ${
+                        visualEffects.find(
+                          (effect) => effect.id === this.state.visualEffect
+                        ).label
+                      }. Drag to rotate; scroll or pinch to zoom.`
+                    : `${descriptions[this.state.mode]} ${
+                        this.state.mode !== "click" &&
+                        this.state.mode !== "melt"
+                          ? "Changes reset after 3 seconds of inactivity."
+                          : ""
+                      }`}
                 </p>
               </div>
             )}

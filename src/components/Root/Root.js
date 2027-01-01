@@ -4,6 +4,7 @@ import Github3DSkyline from "../header/Github3DSkyline";
 import "./Root.css";
 import Fade from "react-reveal/Fade";
 import About from "../About/About";
+import Art3D from "../Art3D/Art3D";
 import Project from "../Project/Project";
 import Certification from "../Certification/Certification";
 import Contact from "../Contact/Contact";
@@ -392,6 +393,19 @@ class Root extends React.Component {
             <button
               type="button"
               onClick={() =>
+                scrollToComponent(this.artRef, {
+                  offset: 0,
+                  align: "top",
+                  duration: 1500,
+                })
+              }
+              className="artStyle"
+            >
+              3D Art
+            </button>
+            <button
+              type="button"
+              onClick={() =>
                 scrollToComponent(this.certRef, {
                   offset: 0,
                   align: "top",
@@ -570,6 +584,16 @@ class Root extends React.Component {
               </div>
             )}
           </div>
+          <Fade bottom>
+            <div
+              ref={(section) => {
+                this.artRef = section;
+              }}
+              id="art3dsection"
+            >
+              <Art3D />
+            </div>
+          </Fade>
           <Fade left>
             <div
               ref={(section) => {
