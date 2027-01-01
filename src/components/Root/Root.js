@@ -29,7 +29,11 @@ class Root extends React.Component {
       tags: null,
       selectedTag: "all",
       matches: window.matchMedia("(min-width: 480px)").matches,
+      isDesktopProjects: window.matchMedia("(min-width: 701px)").matches,
+      draggedProjectId: null,
+      hideNavigationDuringWelcome: window.scrollY > 0,
     };
+    this.projectDrag = null;
   }
   componentDidMount() {
     this.setState({ loaded: true });
@@ -46,6 +50,7 @@ class Root extends React.Component {
   componentWillUnmount() {
     document.removeEventListener("scroll", this.handleScroll);
     window.removeEventListener("resize", this.handleScroll);
+    this.finishProjectDrag(false);
   }
 
   handleScroll = () => {
@@ -53,12 +58,22 @@ class Root extends React.Component {
     const isDesktopNavSticky =
       window.innerWidth > 700 &&
       window.scrollY >= window.innerHeight * 0.22;
+    const isDesktopProjects = window.innerWidth > 700;
+    const hideNavigationDuringWelcome =
+      this.state.firstLoad && window.scrollY > 0;
 
     if (
       showBackToTop !== this.state.showBackToTop ||
-      isDesktopNavSticky !== this.state.isDesktopNavSticky
+      isDesktopNavSticky !== this.state.isDesktopNavSticky ||
+      isDesktopProjects !== this.state.isDesktopProjects ||
+      hideNavigationDuringWelcome !== this.state.hideNavigationDuringWelcome
     ) {
-      this.setState({ showBackToTop, isDesktopNavSticky });
+      this.setState({
+        showBackToTop,
+        isDesktopNavSticky,
+        isDesktopProjects,
+        hideNavigationDuringWelcome,
+      });
     }
   };
 
@@ -68,6 +83,184 @@ class Root extends React.Component {
 
   handleSongPanelToggle = (isSongPanelOpen) => {
     this.setState({ isSongPanelOpen });
+  };
+
+  handleProjectPointerDown = (event, projectId) => {
+    if (!this.state.isDesktopProjects) {
+      return;
+    }
+
+    if (
+      event.button !== 0 ||
+      event.target.closest("a, button, input, textarea, select")
+    ) {
+      return;
+    }
+
+    this.finishProjectDrag();
+    const card = event.currentTarget;
+    const bounds = card.getBoundingClientRect();
+    this.projectDrag = {
+      card,
+      projectId,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      bounds,
+      ghost: null,
+      snapTimer: null,
+    };
+    window.addEventListener("pointermove", this.handleProjectPointerMove);
+    window.addEventListener("pointerup", this.handleProjectPointerUp);
+    window.addEventListener("pointercancel", this.finishProjectDrag);
+  };
+
+  handleProjectPointerMove = (event) => {
+    const drag = this.projectDrag;
+    if (!drag || event.pointerId !== drag.pointerId) {
+      return;
+    }
+
+    const deltaX = event.clientX - drag.startX;
+    const deltaY = event.clientY - drag.startY;
+    if (!drag.ghost && Math.hypot(deltaX, deltaY) > 5) {
+      drag.ghost = drag.card.cloneNode(true);
+      drag.ghost.classList.remove("project-card-dragging");
+      drag.ghost.classList.add("project-card-drag-ghost");
+      drag.ghost.draggable = false;
+      drag.ghost.style.setProperty("top", `${drag.bounds.top}px`);
+      drag.ghost.style.setProperty("left", `${drag.bounds.left}px`);
+      drag.ghost.style.setProperty("width", `${drag.bounds.width}px`, "important");
+      drag.ghost.style.setProperty("height", `${drag.bounds.height}px`, "important");
+      document.body.appendChild(drag.ghost);
+      document.body.classList.add("project-drag-active");
+      this.setState({ draggedProjectId: drag.projectId });
+    }
+
+    if (drag.ghost) {
+      event.preventDefault();
+      drag.ghost.style.transform = `translate(${deltaX}px, ${
+        deltaY - 10
+      }px) scale(1.035)`;
+    }
+  };
+
+  handleProjectPointerUp = (event) => {
+    const drag = this.projectDrag;
+    if (!drag || event.pointerId !== drag.pointerId) {
+      return;
+    }
+
+    if (drag.ghost) {
+      const target = Array.from(
+        document.querySelectorAll("#projectcontainer .project-card[data-project-id]")
+      ).find((card) => {
+        if (card === drag.card) {
+          return false;
+        }
+        const bounds = card.getBoundingClientRect();
+        return (
+          event.clientX >= bounds.left &&
+          event.clientX <= bounds.right &&
+          event.clientY >= bounds.top &&
+          event.clientY <= bounds.bottom
+        );
+      });
+      const targetId =
+        target && target !== drag.card ? target.dataset.projectId : null;
+      if (targetId !== null) {
+        this.handleProjectDrop(drag.projectId, targetId, () => {
+          const movedCard = Array.from(
+            document.querySelectorAll(".project-card[data-project-id]")
+          ).find((card) => card.dataset.projectId === String(drag.projectId));
+          if (!movedCard) {
+            this.finishProjectDrag();
+            return;
+          }
+
+          const destination = movedCard.getBoundingClientRect();
+          window.removeEventListener("pointermove", this.handleProjectPointerMove);
+          window.removeEventListener("pointerup", this.handleProjectPointerUp);
+          window.removeEventListener("pointercancel", this.finishProjectDrag);
+          drag.ghost.style.transition =
+            "transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1)";
+          drag.ghost.getBoundingClientRect();
+          drag.ghost.style.transform = `translate(${
+            destination.left - drag.bounds.left
+          }px, ${destination.top - drag.bounds.top}px) scale(1)`;
+          drag.snapTimer = window.setTimeout(
+            () => this.finishProjectDrag(),
+            280
+          );
+        });
+        return;
+      }
+    }
+    this.finishProjectDrag();
+  };
+
+  finishProjectDrag = (updateState = true) => {
+    const drag = this.projectDrag;
+    if (!drag) {
+      return;
+    }
+
+    window.removeEventListener("pointermove", this.handleProjectPointerMove);
+    window.removeEventListener("pointerup", this.handleProjectPointerUp);
+    window.removeEventListener("pointercancel", this.finishProjectDrag);
+    document.body.classList.remove("project-drag-active");
+    if (drag.ghost) {
+      drag.ghost.remove();
+      if (updateState) {
+        this.setState({ draggedProjectId: null });
+      }
+    }
+    if (drag.snapTimer) {
+      window.clearTimeout(drag.snapTimer);
+    }
+    this.projectDrag = null;
+  };
+
+  handleProjectDrop = (draggedProjectId, targetProjectId, onComplete) => {
+    if (draggedProjectId === targetProjectId) {
+      if (onComplete) {
+        onComplete();
+      }
+      return;
+    }
+
+    const sourceIndex = this.state.fullProjectList.findIndex(
+      (project) => project.id === draggedProjectId
+    );
+    const targetIndex = this.state.fullProjectList.findIndex(
+      (project) => project.id === targetProjectId
+    );
+    if (sourceIndex < 0 || targetIndex < 0) {
+      if (onComplete) {
+        onComplete();
+      }
+      return;
+    }
+
+    const fullProjectList = [...this.state.fullProjectList];
+    const [draggedProject] = fullProjectList.splice(sourceIndex, 1);
+    const insertionIndex =
+      sourceIndex < targetIndex ? targetIndex - 1 : targetIndex;
+    fullProjectList.splice(insertionIndex, 0, draggedProject);
+    const projectOrder = new Map(
+      fullProjectList.map((project, index) => [project.id, index])
+    );
+
+    this.setState(
+      {
+        fullProjectList,
+        projects: [...this.state.projects].sort(
+          (first, second) =>
+            projectOrder.get(first.id) - projectOrder.get(second.id)
+        ),
+      },
+      onComplete
+    );
   };
 
   fetchData = () => {
@@ -155,14 +348,21 @@ class Root extends React.Component {
           <div
             className={`hero-terminal-shell${
               this.state.isDesktopNavSticky ? " hero-terminal-shell-fixed" : ""
-            }`}
+            }${this.state.firstLoad ? " hero-terminal-shell-welcome-hidden" : ""}`}
           >
           <div className="hero-bottom-row">
             <h1 id="title" className="hero-title">
               Hi, I'm Frank Lenoci
             </h1>
           </div>
-          <nav className="hero-terminal-nav" aria-label="Main navigation">
+          <nav
+            className={`hero-terminal-nav${
+              this.state.hideNavigationDuringWelcome && this.state.firstLoad
+                ? " hero-terminal-nav-hidden"
+                : ""
+            }`}
+            aria-label="Main navigation"
+          >
             <button
               type="button"
               onClick={() =>
@@ -233,7 +433,17 @@ class Root extends React.Component {
             />{" "}
           </section>
           {this.state.firstLoad === true ? (
-            <div className="introSlide">
+            <div
+              className="introSlide"
+              onAnimationEnd={(event) => {
+                if (event.target === event.currentTarget) {
+                  this.setState({
+                    firstLoad: false,
+                    hideNavigationDuringWelcome: false,
+                  });
+                }
+              }}
+            >
               <h1 className="introText">
                 <span className="loadingDots">Welcome</span>
                 <span className="introStatus">
@@ -325,6 +535,10 @@ class Root extends React.Component {
                 {this.state.projects.map((value) => (
                   <Project
                     key={value.id}
+                    isDragging={this.state.draggedProjectId === value.id}
+                    onPointerDown={(event) =>
+                      this.handleProjectPointerDown(event, value.id)
+                    }
                     name={value.name}
                     img={value.img !== null ? value.img : default_picture}
                     subtitle={value.subtitle}
@@ -340,6 +554,10 @@ class Root extends React.Component {
                 {this.state.projects.map((value) => (
                   <Project
                     key={value.id}
+                    isDragging={this.state.draggedProjectId === value.id}
+                    onPointerDown={(event) =>
+                      this.handleProjectPointerDown(event, value.id)
+                    }
                     name={value.name}
                     img={value.img !== null ? value.img : default_picture}
                     subtitle={value.subtitle}
@@ -387,12 +605,17 @@ class Root extends React.Component {
             >
               <Contact></Contact>
 
-              <footer>
-                {" "}
-                <h2 className="footerText">
-                  {" "}
-                  <hr></hr>Designed and Developed by Frank Lenoci
-                </h2>
+              <footer className="site-footer">
+                <div className="site-footer-bar">
+                  <span>SYSTEM.CREDITS</span>
+                  <span aria-hidden="true">[ END OF FILE ]</span>
+                </div>
+                <p className="footerText">
+                  <span className="site-footer-prompt" aria-hidden="true">
+                    C:\&gt;
+                  </span>
+                  Designed and developed by Frank Lenoci
+                </p>
               </footer>
             </div>
           </Fade>

@@ -53,7 +53,9 @@ class Project extends React.Component {
         ref={this.cardRef}
         className={`project-card${
           this.state.hasEnteredView ? " project-card-loaded" : ""
-        }`}
+        }${this.props.isDragging ? " project-card-dragging" : ""}`}
+        data-project-id={this.props.id}
+        onPointerDown={this.props.onPointerDown}
       >
         {this.state.hasEnteredView && (
           <div className="project-card-loader" aria-hidden="true">

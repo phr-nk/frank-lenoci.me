@@ -12,33 +12,40 @@ function Contact() {
       >
         CONTACT
       </h1>
-      <div id="icon_container">
-        <a
-          className="icon"
-          href="https://github.com/phr-nk"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {" "}
-          <img className="icon" alt="github" src={github}></img>{" "}
-        </a>
-        <a
-          className="icon"
-          href="mailto:frank.c.lenoci@gmail.com"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img alt="gmail" className="icon" src={gmail}></img>{" "}
-        </a>
-        <a
-          className="icon"
-          href="https://www.linkedin.com/in/frank-lenoci/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {" "}
-          <img alt="linkedin" className="icon" src={linkedin}></img>{" "}
-        </a>
+      <div className="contact-panel">
+        <div className="contact-panel-bar">
+          <span>CONTACT_LINKS.DAT</span>
+          <span aria-hidden="true">[ 3 CHANNELS ]</span>
+        </div>
+        <div id="icon_container">
+          <a
+            className="contact-link"
+            href="https://github.com/phr-nk"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img className="icon" alt="GitHub" src={github}></img>
+            <span>GITHUB</span>
+          </a>
+          <a
+            className="contact-link"
+            href="mailto:frank.c.lenoci@gmail.com"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img alt="Email" className="icon" src={gmail}></img>
+            <span>EMAIL</span>
+          </a>
+          <a
+            className="contact-link"
+            href="https://www.linkedin.com/in/frank-lenoci/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img alt="LinkedIn" className="icon" src={linkedin}></img>
+            <span>LINKEDIN</span>
+          </a>
+        </div>
       </div>
     </div>
   );

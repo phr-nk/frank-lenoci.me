@@ -81,6 +81,58 @@
   transition: width 0.6s ease, height 0.6s ease, border-color 0.2s ease,
     box-shadow 0.2s ease, transform 0.2s ease;
 }
+
+@media (min-width: 701px) {
+  body.project-drag-active * {
+    pointer-events: none !important;
+  }
+
+  .project-drag-active #projectcontainer .project-card {
+    pointer-events: none;
+    transition: none !important;
+  }
+
+  .project-card {
+    cursor: grab;
+  }
+
+  .project-card:active,
+  .project-card-dragging {
+    cursor: grabbing;
+  }
+
+  .project-card.project-card-dragging {
+    z-index: 210;
+    visibility: hidden;
+    opacity: 0;
+    transform: none;
+  }
+
+  .project-card.project-card-drag-ghost {
+    position: fixed;
+    top: 0;
+    z-index: 2147483647;
+    margin: 0;
+    visibility: visible;
+    border-color: #aaffdf;
+    box-shadow: -8px 8px 0 rgba(170, 255, 223, 0.75),
+      0 16px 28px rgba(0, 0, 0, 0.55);
+    opacity: 1;
+    transform: translateY(-10px) scale(1.035);
+    transition:
+      transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 220ms ease,
+      border-color 180ms ease,
+      opacity 180ms ease;
+    pointer-events: auto;
+  }
+
+  .project-card.project-card-drag-ghost:hover {
+    border-color: #aaffdf;
+    box-shadow: -8px 8px 0 rgba(170, 255, 223, 0.75),
+      0 16px 28px rgba(0, 0, 0, 0.55);
+  }
+}
 .project-card-loader {
   position: absolute;
   inset: 0;
@@ -220,6 +272,27 @@
   box-shadow: -5px 5px 0 #aaffdf;
   transform: translateY(-2px);
   z-index:200;
+}
+
+@media (min-width: 701px) {
+  .project-drag-active #projectcontainer .project-card:hover {
+    width: 30vw;
+    height: 35vh;
+    border-color: rgba(150, 255, 220, 0.6);
+    box-shadow: none;
+    transform: none;
+    filter: none;
+    z-index: auto;
+  }
+
+  .project-drag-active .project-card:hover {
+    width: 30vw;
+    height: 35vh;
+    border-color: rgba(150, 255, 220, 0.6);
+    box-shadow: none;
+    transform: none;
+    z-index: auto;
+  }
 }
 
 .project-image {
