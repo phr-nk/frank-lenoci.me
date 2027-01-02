@@ -75,10 +75,13 @@ class ThreeDScene extends React.Component {
       };
     };
     const initialSize = getRenderSize();
+    const isGithubSkyline = this.props.object === "phr-nk_2020.glb";
     const initialCameraDistance = isGallery ? 7.5 : 15;
+    const galleryCameraFov = isGithubSkyline ? 20 : 34;
     const isThaliaHall = this.props.object === "thalia_hall_no_bg_reduced.glb";
     const isSchubasTavern = this.props.object === "schubas_tavern_v5.glb";
-    const isBrightenedGalleryModel = isThaliaHall || isSchubasTavern;
+    const isBrightenedGalleryModel =
+      isThaliaHall || isSchubasTavern || isGithubSkyline;
     const needsGalleryNeutralFill =
       isGallery &&
       [
@@ -95,7 +98,7 @@ class ThreeDScene extends React.Component {
     let rotationTime = 0;
 
     const mainCamera = new THREE.PerspectiveCamera(
-      isGallery ? 34 : 3,
+      isGallery ? galleryCameraFov : 3,
       initialSize.width / initialSize.height,
       1,
       50
@@ -254,8 +257,10 @@ class ThreeDScene extends React.Component {
               : [node.material];
             materials.forEach((material) => {
               if (material.isMeshStandardMaterial) {
-                material.emissive.setHex(0x808080);
-                material.emissiveIntensity = 0.8;
+                material.emissive.setHex(
+                  isGithubSkyline ? 0xffffff : 0x808080
+                );
+                material.emissiveIntensity = isGithubSkyline ? 0.45 : 0.8;
               }
             });
           }

@@ -24,6 +24,12 @@ const artModels = [
     name: "Schubas Tavern",
     file: "schubas_tavern_v5.glb",
   },
+  {
+    id: "github-skyline-2020",
+    name: "GitHub Skyline (2020)",
+    file: "phr-nk_2020.glb",
+    link: "https://github.com/phr-nk?tab=overview&from=2020-12-01&to=2020-12-31",
+  },
 ];
 
 export default artModels;

@@ -54,15 +54,6 @@
     animation-duration: 2s, 2s;
     animation-direction: alternate;
   }
-  body .code{
-    align-items: center;
-    justify-content: center;
-    position: absolute;
-    margin-top:150%;
-    margin-left:20%;
-    
-  }
-
   body .threescene {
     animation-name: fadeIn;
     animation-iteration-count: 1;
@@ -237,14 +228,6 @@
     margin-right: auto;
   }
 }
-#Skyline{
-  position: absolute;
-  left: 0;
-  right: 0;
-  z-index: 5;
-  width: fit-content;
-  margin: 15vh auto 0;
-}
 .retro-section-title {
   box-sizing: border-box;
   width: fit-content;
@@ -287,10 +270,6 @@
 
 .retro-title-contact::before {
   content: "C:\\CONTACT>";
-}
-
-.retro-title-skyline::before {
-  content: "C:\\GITHUB>";
 }
 
 .cert-grid {
@@ -591,8 +570,73 @@
 }
 
 @media (max-width: 480px) {
+  #rootmain .hero-terminal-shell {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    z-index: 6;
+    display: flex;
+    box-sizing: border-box;
+    width: calc(100% - 2rem);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.45rem;
+    padding: 0.65rem 0.75rem;
+    border: 0;
+    outline: none;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        rgba(141, 255, 220, 0.025) 0,
+        rgba(141, 255, 220, 0.025) 1px,
+        transparent 1px,
+        transparent 4px
+      ),
+      rgba(0, 0, 0, 0.92);
+    font-family: "Courier New", Courier, monospace;
+  }
+
+  #rootmain .hero-bottom-row {
+    position: static;
+    display: block;
+    margin: 0;
+  }
+
   #rootmain #title.hero-title {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
     font-size: 0.86rem;
+    font-family: inherit;
+    font-weight: normal;
+    line-height: 1.4;
+    letter-spacing: normal;
+    text-shadow: none;
+    animation: none;
+  }
+
+  #rootmain .hero-terminal-nav {
+    position: static;
+    top: auto;
+    left: auto;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  #rootmain .hero-terminal-nav::before {
+    display: block;
+    margin: 0;
+    font-size: 0.86rem;
+    letter-spacing: normal;
   }
 
   .hero-terminal-nav #projects,
@@ -601,8 +645,11 @@
   .hero-terminal-nav .contactStyle,
   .hero-terminal-nav .resume {
     color: #aaffdf;
+    font-size: 0.86rem;
+    white-space: nowrap;
   }
 
+  .hero-terminal-nav::before,
   .hero-terminal-nav #projects::before,
   .hero-terminal-nav .aboutStyle::before,
   .hero-terminal-nav .artStyle::before,
@@ -659,14 +706,6 @@
   }
 }
 
-.code{
-  
-  align-items: center;
-  justify-content: center;
-  position: absolute;
-  margin-top:40%;
-  margin-left:20%;
-}
 #rootmain {
   vertical-align: middle;
 }

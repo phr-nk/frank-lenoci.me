@@ -19,6 +19,17 @@ function Art3D() {
           <p className="art3d-instructions">
             Some 3D art models available for you to explore.
           </p>
+          {selectedModel.link && (
+            <p className="art3d-model-source">
+              <a
+                href={selectedModel.link}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                [ VIEW CONTRIBUTIONS ON GITHUB ]
+              </a>
+            </p>
+          )}
           <div className="art3d-model-list" aria-label="3D art models">
             {artModels.map((model) => (
               <button

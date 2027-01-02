@@ -1,6 +1,5 @@
 import React from "react";
 import Bust3D from "../header/Bust3D";
-import Github3DSkyline from "../header/Github3DSkyline";
 import "./Root.css";
 import Fade from "react-reveal/Fade";
 import About from "../About/About";
@@ -13,7 +12,6 @@ import fetchProjects from "../../api/apiProjects";
 import fetchCerts from "../../api/apiCerts";
 import scrollToComponent from "react-scroll-to-component";
 import CurrentSong from "../CurrentSongPlaying/CurrentSong";
-var codeIcon = require("../../assets/icons/code-64.png");
 
 var default_picture = require("../../assets/binary.jpg");
 
@@ -503,29 +501,6 @@ class Root extends React.Component {
             >
               <About />
             </div>
-          </Fade>
-          <Fade bottom>
-            <section className="threescene">
-              <h1
-                id="Skyline"
-                className="retro-section-title retro-title-skyline"
-              >
-                3D SKYLINE / GITHUB CONTRIBUTIONS 2020
-              </h1>
-              <a
-                className="code"
-                href="https://github.com/phr-nk?tab=overview&from=2020-12-01&to=2020-12-31"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <img alt="code" src={codeIcon}></img>
-              </a>
-              <Github3DSkyline
-                object="phr-nk_2020.glb"
-                shaders={true}
-                animation="rotate"
-              />
-            </section>
           </Fade>
           <div
             ref={(section) => {
