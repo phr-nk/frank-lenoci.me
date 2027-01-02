@@ -46,6 +46,21 @@
   line-height: 1.5;
 }
 
+.art3d-model-source {
+  margin: -0.35rem 0 0.8rem;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.75rem;
+}
+
+.art3d-model-source a {
+  color: #aaffdf;
+}
+
+.art3d-model-source a:hover,
+.art3d-model-source a:focus-visible {
+  color: #fff;
+}
+
 .art3d-model-list {
   display: flex;
   flex-wrap: wrap;
@@ -92,6 +107,7 @@
     padding: 0.4rem 0.5rem;
     font-size: 0.7rem;
   }
+
 }
 
 @media (prefers-reduced-motion: reduce) {

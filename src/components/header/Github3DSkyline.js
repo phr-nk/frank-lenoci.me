@@ -19,13 +19,23 @@ class ThreeDScene extends React.Component {
   componentDidMount() {
     const mainScene = new THREE.Scene();
     const OCCLUSION_LAYER = 1;
-
-    var isRendering;
-    var animationFrame;
+    const getRenderSize = () => {
+      const bounds = this.mount.getBoundingClientRect();
+      return {
+        width: Math.max(1, Math.round(bounds.width)),
+        height: Math.max(1, Math.round(bounds.height)),
+      };
+    };
+    const initialSize = getRenderSize();
+    let isRendering = false;
+    let animationFrame = null;
+    let isMounted = true;
+    let outlinePass = null;
+    let sobelPass = null;
 
     const mainCamera = new THREE.PerspectiveCamera(
       3,
-      window.innerWidth / window.innerHeight,
+      initialSize.width / initialSize.height,
       1,
       50
     );
@@ -56,13 +66,13 @@ class ThreeDScene extends React.Component {
     // Create Renderer
 
     const renderer = new THREE.WebGLRenderer();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(initialSize.width, initialSize.height);
 
     //asccii effect
     const effect = new AsciiEffect(renderer, " .:-=+*10 ", {
       invert: false,
     });
-    effect.setSize(window.innerWidth, window.innerHeight);
+    effect.setSize(initialSize.width, initialSize.height);
     effect.domElement.style.color = "green";
     effect.domElement.style.backgroundColor = "black";
 
@@ -93,6 +103,9 @@ class ThreeDScene extends React.Component {
     loader.load(
       "./" + this.props.object,
       (gltf) => {
+        if (!isMounted) {
+          return;
+        }
         // Add default mesh
         modelContainer.add(gltf.scene);
         // Add black mesh set to occlusion Layer
@@ -117,8 +130,8 @@ class ThreeDScene extends React.Component {
     modelContainer.position.x = -0.05;
     modelContainer.rotation.x = -0.08;
     const renderTarget = new THREE.WebGLRenderTarget(
-      window.innerWidth,
-      window.innerHeight
+      initialSize.width,
+      initialSize.height
     );
 
     const depthTexture = new THREE.DepthTexture();
@@ -132,8 +145,8 @@ class ThreeDScene extends React.Component {
 
     const ripples = [];
     const rippleCanvas = document.createElement("canvas");
-    rippleCanvas.width = rippleCanvas.style.width = window.innerWidth;
-    rippleCanvas.height = rippleCanvas.style.height = window.innerHeight;
+    rippleCanvas.width = rippleCanvas.style.width = initialSize.width;
+    rippleCanvas.height = rippleCanvas.style.height = initialSize.height;
     const rippleContext = rippleCanvas.getContext("2d");
     const rippleTexture = new THREE.Texture(rippleCanvas);
     rippleTexture.minFilter = THREE.NearestFilter;
@@ -207,16 +220,21 @@ class ThreeDScene extends React.Component {
     }
 
     function addRipple(event) {
+      const bounds = this.mount.getBoundingClientRect();
       ripples.push({
         age: 0,
-        position: new THREE.Vector2(event.clientX, event.clientY),
+        position: new THREE.Vector2(
+          event.clientX - bounds.left,
+          event.clientY - bounds.top
+        ),
         color: new THREE.Vector2(
-          (event.clientX / window.innerWidth) * 255,
-          (event.clientY / window.innerHeight) * 255
+          ((event.clientX - bounds.left) / bounds.width) * 255,
+          ((event.clientY - bounds.top) / bounds.height) * 255
         ),
       });
     }
-    this.mount.addEventListener("click", addRipple);
+    const handleRippleClick = (event) => addRipple.call(this, event);
+    this.mount.addEventListener("click", handleRippleClick);
 
     // ASCII Effect
 
@@ -231,11 +249,13 @@ class ThreeDScene extends React.Component {
     // Mouse Move
 
     function mousemove(e) {
+      const bounds = this.mount.getBoundingClientRect();
       modelContainer.rotation.y =
-        2 * ((e.clientX / window.innerWidth) * 0.7 - 0.4);
+        2 * (((e.clientX - bounds.left) / bounds.width) * 0.7 - 0.4);
     }
+    const handleMouseMove = (event) => mousemove.call(this, event);
     if (this.props.animation === "follow") {
-      this.mount.addEventListener("mousemove", mousemove);
+      this.mount.addEventListener("mousemove", handleMouseMove);
     }
 
     //Rotate
@@ -247,19 +267,19 @@ class ThreeDScene extends React.Component {
     const effectGrayScale = new ShaderPass(LuminosityShader);
     composer.addPass(effectGrayScale);
 
-    const sobelPass = new ShaderPass(SobelOperatorShader);
+    sobelPass = new ShaderPass(SobelOperatorShader);
     sobelPass.uniforms["resolution"].value.x =
-      window.innerWidth * window.devicePixelRatio;
+      initialSize.width * window.devicePixelRatio;
     sobelPass.uniforms["resolution"].value.y =
-      window.innerHeight * window.devicePixelRatio;
+      initialSize.height * window.devicePixelRatio;
     composer.addPass(sobelPass);
     if (this.props.shaders === true) {
       const afterimagePass = new AfterimagePass();
       afterimagePass.uniforms["damp"].value = 0.85;
       composer.addPass(afterimagePass);
 
-      const outlinePass = new OutlinePass(
-        new THREE.Vector2(window.innerWidth, window.innerHeight),
+      outlinePass = new OutlinePass(
+        new THREE.Vector2(initialSize.width, initialSize.height),
         mainScene,
         mainCamera
       );
@@ -270,7 +290,7 @@ class ThreeDScene extends React.Component {
       composer.addPass(outlinePass);
 
       const bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(window.innerWidth, window.innerHeight),
+        new THREE.Vector2(initialSize.width, initialSize.height),
         1.5,
         0.4,
         0.85
@@ -289,35 +309,43 @@ class ThreeDScene extends React.Component {
     // Handle Window Resize
 
     function resizeRenderer() {
-      if (window.innerWidth <= 500) {
-        rippleCanvas.width = rippleCanvas.style.width = window.innerWidth;
-        rippleCanvas.height = rippleCanvas.style.height = window.innerHeight;
-        modelContainer.position.x = 0;
-        mainCamera.position.z = 33;
-        mainCamera.position.y = 0.2;
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        mainCamera.aspect = window.innerWidth / window.innerHeight;
-        mainCamera.updateProjectionMatrix();
-      } else {
-        rippleCanvas.width = rippleCanvas.style.width = window.innerWidth;
-        rippleCanvas.height = rippleCanvas.style.height = window.innerHeight;
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        mainCamera.aspect = window.innerWidth / window.innerHeight;
-        mainCamera.updateProjectionMatrix();
-      }
+      const renderSize = getRenderSize();
+      rippleCanvas.width = rippleCanvas.style.width = renderSize.width;
+      rippleCanvas.height = rippleCanvas.style.height = renderSize.height;
+      renderTarget.setSize(renderSize.width, renderSize.height);
+      renderer.setSize(renderSize.width, renderSize.height);
+      composer.setSize(renderSize.width, renderSize.height);
+      sobelPass.uniforms.resolution.value.set(
+        renderSize.width * window.devicePixelRatio,
+        renderSize.height * window.devicePixelRatio
+      );
+      mainCamera.aspect = renderSize.width / renderSize.height;
+      mainCamera.updateProjectionMatrix();
     }
-    window.addEventListener("resize", resizeRenderer);
+    let resizeObserver = null;
+    if ("ResizeObserver" in window) {
+      resizeObserver = new window.ResizeObserver(resizeRenderer);
+      resizeObserver.observe(this.mount);
+    } else {
+      window.addEventListener("resize", resizeRenderer);
+    }
 
     // Render Scene
     resizeRenderer();
     const clock = new THREE.Clock();
 
-    var stopRendering = (af) => {
-      cancelAnimationFrame(af);
+    const stopRendering = () => {
+      if (animationFrame !== null) {
+        cancelAnimationFrame(animationFrame);
+        animationFrame = null;
+      }
       isRendering = false;
     };
 
     function render() {
+      if (!isRendering || !isMounted) {
+        return;
+      }
       const delta = clock.getDelta();
 
       // Render with composer effects (un comment code below)
@@ -333,38 +361,65 @@ class ThreeDScene extends React.Component {
       // modelContainer.rotation.y += 0.0025;
       modelContainer.rotation.y = Math.sin(Date.now() * 0.0005) * Math.PI * 0.2;
       animationFrame = requestAnimationFrame(render);
-
-      isRendering = true;
       //Render with ascii effect (un comment code below)
       //==============================
       //effect.render(mainScene, mainCamera);
       //==============================
     }
-    render();
-
-    window.addEventListener("scroll", () => {
-      var scrollPosition = window.scrollY;
-
-      //element is almost about to be visible, time to start rendering
-      if (scrollPosition < window.innerHeight + 1500) {
-        if (!isRendering) {
-          render();
-        } else {
-          //wait until everythingIsLoaded is true
-        }
-        //element is not visible, stop rendering
-      } else {
-        //need to stop rendering here!
-        //this doesn't work, dunno how to do this
-        if (animationFrame) {
-          stopRendering(animationFrame);
-        }
+    const startRendering = () => {
+      if (isRendering || !isMounted) {
+        return;
       }
-    });
+      isRendering = true;
+      animationFrame = requestAnimationFrame(render);
+    };
+    let intersectionObserver = null;
+    if ("IntersectionObserver" in window) {
+      intersectionObserver = new window.IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) {
+          startRendering();
+        } else {
+          stopRendering();
+        }
+      });
+      intersectionObserver.observe(this.mount);
+    } else {
+      startRendering();
+    }
+    resizeRenderer();
+    this.cleanup = () => {
+      isMounted = false;
+      stopRendering();
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+      } else {
+        window.removeEventListener("resize", resizeRenderer);
+      }
+      if (intersectionObserver) {
+        intersectionObserver.disconnect();
+      }
+      this.mount.removeEventListener("click", handleRippleClick);
+      this.mount.removeEventListener("mousemove", handleMouseMove);
+      renderer.dispose();
+      composer.dispose();
+      renderTarget.dispose();
+      rippleTexture.dispose();
+      tFont.dispose();
+    };
+  }
+  componentWillUnmount() {
+    if (this.cleanup) {
+      this.cleanup();
+    }
   }
   // === THREE.JS EXAMPLE CODE END ===
   render() {
-    return <div ref={(ref) => (this.mount = ref)} />;
+    return (
+      <div
+        className="github-skyline-canvas"
+        ref={(ref) => (this.mount = ref)}
+      />
+    );
   }
 }
 
