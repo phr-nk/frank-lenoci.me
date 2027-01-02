@@ -2,6 +2,17 @@ export default async function fetchCerts() {
   return new Promise((resolve, reject) =>
     resolve([
       {
+        id: "cisdf",
+        name:
+          "ServiceNow Certified Implementation Specialist – Data Foundations (CMDB and CSDM)",
+        org: "ServiceNow",
+        link:
+          "https://account.servicenow.com/personal-data/11eb22a72/a17be8295/e30620d88/16d904WN7/resume.html",
+        picture:
+          "https://raw.githubusercontent.com/phr-nk/Storage/master/Certs/CISDF.png",
+        issue_date: "December 2026",
+      },
+      {
         id: "cad",
         name: "ServiceNow Certified Application Developer",
         org: "ServiceNow",
