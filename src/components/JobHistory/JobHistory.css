@@ -1,0 +1,160 @@
+.job-history-section {
+  margin: 3rem 0 5rem;
+}
+
+.job-history-timeline {
+  position: relative;
+  width: min(calc(100% - 2rem), 1100px);
+  margin: 0 auto 3rem;
+}
+
+.job-history-timeline::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(150, 255, 220, 0.78) 5%,
+    rgba(150, 255, 220, 0.78) 95%,
+    transparent
+  );
+  content: "";
+}
+
+.job-history-entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.5rem minmax(0, 1fr);
+  align-items: start;
+  padding: 0.9rem 0;
+}
+
+.job-history-marker {
+  position: absolute;
+  top: 2rem;
+  left: 50%;
+  z-index: 1;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 1px solid #aaffdf;
+  background: #000;
+  box-shadow: 0 0 0 4px #000, 0 0 12px rgba(170, 255, 223, 0.75);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.job-history-card-wrap {
+  min-width: 0;
+}
+
+.job-history-entry-left .job-history-card-wrap {
+  grid-column: 1;
+}
+
+.job-history-entry-right .job-history-card-wrap {
+  grid-column: 3;
+}
+
+.job-history-card {
+  box-sizing: border-box;
+  padding: 1rem 1.15rem;
+  border: 1px solid rgba(150, 255, 220, 0.6);
+  outline: 1px solid rgba(141, 255, 220, 0.2);
+  outline-offset: -5px;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(141, 255, 220, 0.025) 0,
+      rgba(141, 255, 220, 0.025) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    #000;
+  color: #fff;
+  font-family: "Courier New", Courier, monospace;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.job-history-card:hover {
+  border-color: #aaffdf;
+  box-shadow: -4px 4px 0 #aaffdf;
+}
+
+.job-history-date {
+  display: inline-block;
+  margin-bottom: 0.65rem;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid rgba(150, 255, 220, 0.48);
+  color: #aaffdf;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+}
+
+.job-history-company {
+  margin: 0 0 0.2rem;
+  color: #fff;
+  font-size: 1.15rem;
+}
+
+.job-history-company::before {
+  color: #aaffdf;
+  content: "> ";
+}
+
+.job-history-title {
+  margin: 0 0 0.85rem;
+  color: rgba(170, 255, 223, 0.88);
+  font-size: 0.9rem;
+  font-weight: normal;
+  line-height: 1.45;
+}
+
+.job-history-summary,
+.job-history-highlights {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.job-history-highlights {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.1rem;
+}
+
+.job-history-highlights li::marker {
+  color: #aaffdf;
+}
+
+@media (max-width: 700px) {
+  .job-history-timeline {
+    width: min(calc(100% - 2rem), 560px);
+  }
+
+  .job-history-timeline::before {
+    left: 0.45rem;
+  }
+
+  .job-history-entry {
+    display: block;
+    padding: 0.7rem 0 0.7rem 1.6rem;
+  }
+
+  .job-history-marker {
+    top: 1.8rem;
+    left: 0.45rem;
+  }
+
+  .job-history-card {
+    padding: 0.9rem 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .job-history-card {
+    transition: none;
+  }
+}

@@ -277,6 +277,10 @@
   content: "C:\\CERTS>";
 }
 
+.retro-title-jobs::before {
+  content: "C:\\JOBS>";
+}
+
 .retro-title-art::before {
   content: "C:\\ART>";
 }
@@ -458,7 +462,7 @@
 #rootmain .hero-bottom-row {
   position: absolute;
   right: clamp(1rem, 2vw, 1.5rem);
-  bottom: 18vh;
+  bottom: 28vh;
   left: clamp(1rem, 2vw, 1.5rem);
   z-index: 7;
   display: flex;
@@ -486,7 +490,7 @@
   color: #fff;
   cursor: default;
   font-family: "Courier New", Courier, monospace;
-  font-size: clamp(1.65rem, 3.4vw, 3rem);
+  font-size: clamp(1.55rem, 3.1vw, 2.75rem);
   line-height: 1.25;
   text-align: left;
   text-shadow: 2px 2px #006b61;
@@ -567,7 +571,7 @@
     max-width: none;
     margin: 0 auto;
     padding: 0.5rem 0.65rem;
-    font-size: clamp(1.4rem, 6.2vw, 2.1rem);
+    font-size: clamp(1.3rem, 5.8vw, 1.95rem);
   }
 
   #rootmain .back-to-top {
@@ -587,53 +591,8 @@
 }
 
 @media (max-width: 480px) {
-  #rootmain .hero-terminal-shell {
-    position: absolute;
-    top: 1rem;
-    left: 1rem;
-    z-index: 6;
-    display: flex;
-    box-sizing: border-box;
-    width: calc(100% - 2rem);
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.45rem;
-    padding: 0.65rem 0.75rem;
-    border: 1px solid rgba(150, 255, 220, 0.72);
-    outline: 1px solid rgba(141, 255, 220, 0.2);
-    outline-offset: -5px;
-    background:
-      repeating-linear-gradient(
-        to bottom,
-        rgba(141, 255, 220, 0.025) 0,
-        rgba(141, 255, 220, 0.025) 1px,
-        transparent 1px,
-        transparent 4px
-      ),
-      rgba(0, 0, 0, 0.92);
-    font-family: "Courier New", Courier, monospace;
-  }
-
-  #rootmain .hero-bottom-row {
-    position: static;
-    display: block;
-    margin: 0;
-  }
-
   #rootmain #title.hero-title {
-    width: auto;
-    max-width: none;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    font-family: inherit;
     font-size: 0.86rem;
-    font-weight: normal;
-    line-height: 1.4;
-    letter-spacing: normal;
-    text-shadow: none;
-    animation: none;
   }
 
   .hero-terminal-nav #projects,
@@ -650,6 +609,53 @@
   .hero-terminal-nav .contactStyle::before,
   .hero-terminal-nav .resume::before {
     color: #aaffdf;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 900px) {
+  #rootmain .hero-stage > .song-box {
+    width: min(22rem, calc(50vw - 2.5rem));
+  }
+
+  #rootmain .bust3d-mode-panel {
+    max-width: min(22rem, calc(50vw - 2.5rem));
+  }
+}
+
+@media (min-width: 701px) and (max-height: 800px) {
+  #rootmain .hero-bottom-row {
+    bottom: max(18vh, 15rem);
+  }
+}
+
+@media (min-width: 701px) and (max-height: 650px) {
+  #rootmain .hero-terminal-nav {
+    top: 1rem;
+    right: 1rem;
+    left: 1rem;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.65rem;
+    padding: 0.4rem 0.55rem;
+    border: 1px solid rgba(150, 255, 220, 0.6);
+    background: rgba(0, 0, 0, 0.82);
+  }
+
+  #rootmain .hero-terminal-nav::before {
+    margin: 0;
+    font-size: 0.8rem;
+    letter-spacing: normal;
+  }
+
+  #rootmain .hero-terminal-nav #projects,
+  #rootmain .hero-terminal-nav .aboutStyle,
+  #rootmain .hero-terminal-nav .artStyle,
+  #rootmain .hero-terminal-nav .jobStyle,
+  #rootmain .hero-terminal-nav .contactStyle,
+  #rootmain .hero-terminal-nav .resume {
+    font-size: 0.8rem;
+    white-space: nowrap;
   }
 }
 
@@ -675,7 +681,7 @@
   gap: 0.6rem;
   padding: 0.75rem 1rem;
   border-left: 1px solid rgba(150, 255, 220, 0.6);
-  background: rgba(0, 0, 0, 0.62);
+  background: none;
   font-family: "Courier New", Courier, monospace;
   text-align: left;
 }
@@ -692,7 +698,7 @@
   margin-bottom: 0.25rem;
   color: rgba(150, 255, 220, 0.72);
   content: "C:\\NAVIGATION>";
-  font-size: clamp(1.25rem, 2.6vw, 2.1rem);
+  font-size: clamp(1.1rem, 2.35vw, 1.85rem);
   letter-spacing: 0.08em;
 }
 
@@ -730,7 +736,7 @@
     border: 0;
     background: none;
     font-family: inherit;
-    font-size: clamp(1rem, 1.4vw, 1.3rem);
+    font-size: clamp(0.95rem, 1.25vw, 1.15rem);
     font-weight: normal;
     line-height: 1.4;
     letter-spacing: normal;
@@ -757,7 +763,7 @@
     flex: none;
     margin: 0;
     color: #aaffdf;
-    font-size: clamp(1rem, 1.4vw, 1.3rem);
+    font-size: clamp(0.95rem, 1.25vw, 1.15rem);
     letter-spacing: normal;
     white-space: nowrap;
   }
@@ -765,16 +771,18 @@
   #rootmain .hero-terminal-shell-fixed .hero-terminal-nav #projects,
   #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .aboutStyle,
   #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .artStyle,
+  #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .jobStyle,
   #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .contactStyle,
   #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .resume {
     flex: none;
-    font-size: clamp(0.9rem, 1.1vw, 1.05rem);
+    font-size: clamp(0.85rem, 1vw, 0.98rem);
     white-space: nowrap;
   }
 
   #rootmain .hero-terminal-shell-fixed .hero-terminal-nav #projects::before,
   #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .aboutStyle::before,
   #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .artStyle::before,
+  #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .jobStyle::before,
   #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .contactStyle::before,
   #rootmain .hero-terminal-shell-fixed .hero-terminal-nav .resume::before {
     margin: 0;
@@ -785,6 +793,7 @@
 .hero-terminal-nav #projects,
 .hero-terminal-nav .aboutStyle,
 .hero-terminal-nav .artStyle,
+.hero-terminal-nav .jobStyle,
 .hero-terminal-nav .contactStyle,
 .hero-terminal-nav .resume {
   position: static;
@@ -799,13 +808,14 @@
   color: #fff;
   cursor: pointer;
   font-family: inherit;
-  font-size: clamp(1rem, 1.4vw, 1.3rem);
+  font-size: clamp(0.9rem, 1.25vw, 1.15rem);
   text-align: left;
   animation: none;
 }
 .hero-terminal-nav #projects::before,
 .hero-terminal-nav .aboutStyle::before,
 .hero-terminal-nav .artStyle::before,
+.hero-terminal-nav .jobStyle::before,
 .hero-terminal-nav .contactStyle::before,
 .hero-terminal-nav .resume::before {
   color: rgba(150, 255, 220, 0.85);
@@ -814,11 +824,13 @@
 .hero-terminal-nav #projects:hover,
 .hero-terminal-nav .aboutStyle:hover,
 .hero-terminal-nav .artStyle:hover,
+.hero-terminal-nav .jobStyle:hover,
 .hero-terminal-nav .contactStyle:hover,
 .hero-terminal-nav .resume:hover,
 .hero-terminal-nav #projects:focus-visible,
 .hero-terminal-nav .aboutStyle:focus-visible,
 .hero-terminal-nav .artStyle:focus-visible,
+.hero-terminal-nav .jobStyle:focus-visible,
 .hero-terminal-nav .contactStyle:focus-visible,
 .hero-terminal-nav .resume:focus-visible {
   outline: none;
@@ -847,6 +859,7 @@
   .hero-terminal-nav #projects,
   .hero-terminal-nav .aboutStyle,
   .hero-terminal-nav .artStyle,
+  .hero-terminal-nav .jobStyle,
   .hero-terminal-nav .contactStyle,
   .hero-terminal-nav .resume {
     color: #fff;
@@ -857,6 +870,7 @@
   .hero-terminal-nav #projects::before,
   .hero-terminal-nav .aboutStyle::before,
   .hero-terminal-nav .artStyle::before,
+  .hero-terminal-nav .jobStyle::before,
   .hero-terminal-nav .contactStyle::before,
   .hero-terminal-nav .resume::before {
     color: #aaffdf;

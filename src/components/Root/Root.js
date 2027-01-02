@@ -7,6 +7,7 @@ import About from "../About/About";
 import Art3D from "../Art3D/Art3D";
 import Project from "../Project/Project";
 import Certification from "../Certification/Certification";
+import JobHistory from "../JobHistory/JobHistory";
 import Contact from "../Contact/Contact";
 import fetchProjects from "../../api/apiProjects";
 import fetchCerts from "../../api/apiCerts";
@@ -406,6 +407,19 @@ class Root extends React.Component {
             <button
               type="button"
               onClick={() =>
+                scrollToComponent(this.jobRef, {
+                  offset: -80,
+                  align: "top",
+                  duration: 1500,
+                })
+              }
+              className="jobStyle"
+            >
+              Job History
+            </button>
+            <button
+              type="button"
+              onClick={() =>
                 scrollToComponent(this.certRef, {
                   offset: 0,
                   align: "top",
@@ -594,6 +608,14 @@ class Root extends React.Component {
               <Art3D />
             </div>
           </Fade>
+          <div
+            ref={(section) => {
+              this.jobRef = section;
+            }}
+            id="jobhistorysection"
+          >
+            <JobHistory />
+          </div>
           <Fade left>
             <div
               ref={(section) => {
