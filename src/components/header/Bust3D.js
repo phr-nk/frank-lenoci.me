@@ -1318,6 +1318,27 @@ class ThreeDScene extends React.Component {
           `,
         });
         composer.addPass(galleryVisualPass);
+        const hologramAfterimagePass = new AfterimagePass();
+        hologramAfterimagePass.uniforms.damp.value = 0.94;
+        hologramAfterimagePass.enabled = false;
+        composer.addPass(hologramAfterimagePass);
+
+        const hologramDotPass = new DotScreenPass();
+        hologramDotPass.enabled = false;
+        composer.addPass(hologramDotPass);
+
+        const hologramBloomPass = new UnrealBloomPass(
+          new THREE.Vector2(initialSize.width, initialSize.height),
+          0.85,
+          0.2,
+          0.25
+        );
+        hologramBloomPass.threshold = 0.25;
+        hologramBloomPass.strength = 0.85;
+        hologramBloomPass.radius = 0.2;
+        hologramBloomPass.enabled = false;
+        composer.addPass(hologramBloomPass);
+
         const visualEffectIds = {
           default: 0,
           ascii: 1,
@@ -1327,6 +1348,10 @@ class ThreeDScene extends React.Component {
         this.setGalleryVisualEffect = (visualEffect) => {
           galleryVisualPass.uniforms.effect.value =
             visualEffectIds[visualEffect];
+          const isHologram = visualEffect === "hologram";
+          hologramAfterimagePass.enabled = isHologram;
+          hologramDotPass.enabled = isHologram;
+          hologramBloomPass.enabled = isHologram;
         };
         this.setGalleryVisualEffect(this.state.visualEffect);
       }
@@ -1609,7 +1634,7 @@ class ThreeDScene extends React.Component {
       { id: "default", label: "Default" },
       { id: "ascii", label: "ASCII" },
       { id: "cyberpunk", label: "TECHNICOLOR" },
-      { id: "hologram", label: "Hologram" },
+      { id: "hologram", label: "CRT" },
     ];
 
     return (
